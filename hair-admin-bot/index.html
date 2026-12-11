@@ -160,9 +160,9 @@ button { cursor: pointer; border: none; background: none; padding: 0; }
 }
 .scenario-label { font-size: 12px; color: var(--ink-muted); margin-right: 4px; }
 .chip-btn {
-  min-height: 34px; padding: 6px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+  min-height: 40px; padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 500;
   border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
-  display: inline-flex; align-items: center; gap: 6px;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;
   transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out);
 }
 .chip-btn:hover { border-color: var(--accent); background: var(--sel); color: var(--selInk); }
@@ -281,10 +281,12 @@ button { cursor: pointer; border: none; background: none; padding: 0; }
   gap: 12px; flex-wrap: wrap;
 }
 .admin-split { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
-.dialog-list { display: flex; flex-direction: column; gap: 8px; }
+.admin-split > *, .client-grid > * { min-width: 0; max-width: 100%; }
+.dialog-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .dialog-item {
-  width: 100%; text-align: left; padding: 13px 14px; border-radius: 14px;
+  width: 100%; max-width: 100%; min-width: 0; text-align: left; padding: 13px 14px; border-radius: 14px;
   background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px;
+  overflow: hidden;
   transition: border-color 150ms var(--ease-out), background 150ms var(--ease-out);
 }
 .dialog-item:hover { border-color: var(--accent); }
@@ -390,27 +392,44 @@ button { cursor: pointer; border: none; background: none; padding: 0; }
 
 /* Real mobile screens */
 @media (max-width: 820px) {
-  .stage { padding: 10px 10px 80px; }
+  .stage { padding: 8px 8px 76px; }
   .stage.is-phone { padding: 0; }
   .stage.is-phone .app-shell { width: 100%; max-width: 100%; height: 100dvh; max-height: none; border: none; border-radius: 0; }
-  .client-grid, .admin-split { grid-template-columns: 1fr; }
-  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .topbar { padding: 10px 12px; gap: 10px; margin-bottom: 10px; border-radius: 14px; }
+  .brand-mark { width: 32px; height: 32px; border-radius: 10px; }
+  .brand-title { font-size: 16px; }
+  .brand-sub { font-size: 11px; }
+  .nav-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; }
+  .nav-tab { justify-content: center; padding: 6px 4px; font-size: 12px; gap: 4px; min-height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-tab .ic-sm { width: 14px; height: 14px; }
+  .client-grid, .admin-split { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpi-card { padding: 12px; }
+  .kpi-val { font-size: 22px; }
   .cal-grid { grid-template-columns: 1fr; }
   .price-row { grid-template-columns: 1fr; }
-  .chat-panel { height: 520px; }
-  .nav-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
-  .nav-tabs::-webkit-scrollbar { display: none; }
-  .nav-tab { white-space: nowrap; flex-shrink: 0; }
+  .chat-panel { height: min(520px, calc(100dvh - 190px)); min-height: 360px; }
+  .chat-header { padding: 10px 12px; }
+  .chat-avatar { width: 32px; height: 32px; }
+  .chat-bot-name { font-size: 14px; }
+  .chat-bot-status { font-size: 11px; }
+  .scenario-bar { flex-wrap: nowrap; overflow-x: auto; padding: 8px 10px; scrollbar-width: none; }
+  .scenario-bar::-webkit-scrollbar { display: none; }
+  .scenario-label { display: none; }
   .pult-desktop-only { display: none; }
-  .pult { bottom: 12px; left: auto; right: 12px; transform: none; padding: 0; background: transparent; border: none; box-shadow: none; }
-  .pult.is-open { left: 12px; right: 12px; background: var(--surface-brand); padding: 8px; border-radius: 18px; flex-wrap: wrap; justify-content: center; box-shadow: 0 12px 32px rgba(20,10,16,0.34); }
-  .pult:not(.is-open) .pult-items { display: none; }
-  .pult-items { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
-  .pult-fab {
-    display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%;
-    background: var(--surface-brand); color: var(--surface-brand-ink); box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+  .pult-fab { display: none !important; }
+  .pult {
+    bottom: 0; left: 0; right: 0; transform: none; max-width: 100%;
+    border-radius: 0; border-left: none; border-right: none; border-bottom: none;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    justify-content: center;
   }
-  .pult.is-open .pult-fab { width: 36px; height: 36px; background: rgba(255,255,255,0.14); box-shadow: none; }
+  .pult-items { display: flex !important; width: 100%; justify-content: space-between; gap: 6px; }
+  .pult-btn { flex: 1; justify-content: center; min-height: 40px; padding: 6px 8px; font-size: 12.5px; }
+  .pult-btn.pult-icon-only { flex: 0 0 40px; padding: 6px; }
+  .pult-btn.pult-icon-only .pult-lbl { display: none; }
+  .pult-sep { display: none; }
+  .toast { bottom: 68px; left: 10px; right: 10px; max-width: none; }
   body.modal-open .pult { display: none; }
 }
 @media (min-width: 821px) {
@@ -1099,13 +1118,13 @@ button { cursor: pointer; border: none; background: none; padding: 0; }
     const tabs = isAdmin
       ? [
           { r: "admin", label: "Диалоги", icon: "message", badge: attentionCount || null },
-          { r: "admin-calendar", label: "Google Календарь", icon: "calendar" },
-          { r: "admin-price", label: "Прайс и правила", icon: "edit" }
+          { r: "admin-calendar", label: "Календарь", icon: "calendar" },
+          { r: "admin-price", label: "Прайс", icon: "edit" }
         ]
       : [
-          { r: "client", label: "Чат с ботом", icon: "message" },
-          { r: "client-catalog", label: "Услуги и цены", icon: "sparkles" },
-          { r: "client-bookings", label: "Мои записи", icon: "calendar", badge: clientBkCount || null }
+          { r: "client", label: "Чат", icon: "message" },
+          { r: "client-catalog", label: "Услуги", icon: "sparkles" },
+          { r: "client-bookings", label: "Записи", icon: "calendar", badge: clientBkCount || null }
         ];
 
     return `<header class="topbar">
@@ -1511,17 +1530,18 @@ button { cursor: pointer; border: none; background: none; padding: 0; }
 
   function renderPult() {
     const isAdmin = state.route.startsWith("admin");
+    const attentionCount = state.dialogs.filter(d => d.mode === "manual").length + state.bookings.filter(b => b.status === "paid_wait").length;
     const pult = document.getElementById("demoPult");
     pult.classList.toggle("is-open", state.pultOpen);
     document.getElementById("pultItems").innerHTML = `
       <button class="pult-btn ${!isAdmin ? "is-on" : ""}" data-pult="client">${ic("user", "ic-sm")}Клиент</button>
-      <button class="pult-btn ${isAdmin ? "is-on" : ""}" data-pult="admin">${ic("shield", "ic-sm")}Мастер</button>
+      <button class="pult-btn ${isAdmin ? "is-on" : ""}" data-pult="admin">${ic("shield", "ic-sm")}Мастер${attentionCount ? `<span class="badge-count num" style="margin-left:2px">${attentionCount}</span>` : ""}</button>
       <span class="pult-sep pult-desktop-only"></span>
       <button class="pult-btn pult-desktop-only ${!state.phoneMode ? "is-on" : ""}" data-pult="desktop">${ic("monitor", "ic-sm")}ПК</button>
       <button class="pult-btn pult-desktop-only ${state.phoneMode ? "is-on" : ""}" data-pult="phone">${ic("smartphone", "ic-sm")}390</button>
       <span class="pult-sep"></span>
-      <button class="pult-btn" data-pult="theme" title="Сменить тему">${ic(state.theme === "dark" ? "sun" : "moon", "ic-sm")}${state.theme === "dark" ? "Светлая" : "Тёмная"}</button>
-      <button class="pult-btn" data-pult="guide">${ic("help", "ic-sm")}Что нажать</button>
+      <button class="pult-btn pult-icon-only" data-pult="theme" title="Сменить тему" aria-label="Сменить тему">${ic(state.theme === "dark" ? "sun" : "moon", "ic-sm")}<span class="pult-lbl">${state.theme === "dark" ? "Светлая" : "Тёмная"}</span></button>
+      <button class="pult-btn pult-icon-only" data-pult="guide" title="Что нажать" aria-label="Что нажать">${ic("help", "ic-sm")}<span class="pult-lbl">Что нажать</span></button>
     `;
   }
 
@@ -1721,10 +1741,14 @@ button { cursor: pointer; border: none; background: none; padding: 0; }
     }
   }, 1000);
 
-  // Init from hash whitelist
-  const initHash = (location.hash || "").replace(/^#/, "");
-  if (VALID_ROUTES.has(initHash)) state.route = initHash;
-  render();
+  // Init from hash whitelist + listen to hashchange (mobile back button / direct #links)
+  function syncFromHash() {
+    const h = (location.hash || "").replace(/^#/, "");
+    state.route = VALID_ROUTES.has(h) ? h : "client";
+    render();
+  }
+  window.addEventListener("hashchange", syncFromHash);
+  syncFromHash();
 })();
 </script>
 </body>
