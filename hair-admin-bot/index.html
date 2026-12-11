@@ -622,6 +622,7 @@ select.price-input {
     ],
     activeDialogId: "dlg-demo",
     adminSelectedDialogId: "dlg-demo",
+    rescheduleBookingId: null,
     // Current client draft calculation
     draft: {
       serviceId: null,
@@ -803,6 +804,7 @@ select.price-input {
 
   function handlePickDensity(densityId) {
     const dlg = getDemoDialog();
+    if (dlg.mode === "manual") { showToast("Диалог в ручном режиме — ИИ молчит"); return; }
     const den = state.densities.find(d => d.id === densityId);
     if (!den || !state.draft.serviceId) return;
     state.draft.densityId = den.id;
@@ -813,25 +815,32 @@ select.price-input {
     pushMsg(dlg, { from: "user", text: `Густота: ${den.label}` });
     pushMsg(dlg, {
       from: "bot",
-      text: "Нужны ли дополнительные услуги? Можно пропустить — ничего не навязываю.",
-      actions: [
-        { label: `Пилинг кожи головы (+${fmtRub(state.addons[0].price)})`, act: "pickAddon", val: "peeling" },
-        { label: `Подравнивание кончиков (+${fmtRub(state.addons[1].price)})`, act: "pickAddon", val: "trim" },
-        { label: "Без допуслуг — показать расчёт и окна", act: "pickAddon", val: "none", primary: true }
-      ]
+      text: "Нужны ли дополнительные услуги? Можно отметить одну или несколько, либо сразу перейти к расчёту:",
+      addonPicker: true
     });
     render({ scrollChat: true });
   }
 
-  function handlePickAddon(addonVal) {
+  function handleToggleAddon(addonId) {
+    const idx = state.draft.addonIds.indexOf(addonId);
+    if (idx >= 0) state.draft.addonIds.splice(idx, 1);
+    else state.draft.addonIds.push(addonId);
+    render({ scrollChat: true });
+  }
+
+  function handleFinishAddons(explicitAddon) {
     const dlg = getDemoDialog();
-    if (addonVal !== "none" && !state.draft.addonIds.includes(addonVal)) {
-      state.draft.addonIds.push(addonVal);
+    if (dlg.mode === "manual") { showToast("Диалог в ручном режиме — ИИ молчит"); return; }
+    if (explicitAddon && explicitAddon !== "none" && !state.draft.addonIds.includes(explicitAddon)) {
+      state.draft.addonIds.push(explicitAddon);
     }
     const calc = calcDraftPrice();
     if (!calc) return;
-    const addonObj = state.addons.find(a => a.id === addonVal);
-    pushMsg(dlg, { from: "user", text: addonVal === "none" ? "Без допуслуг" : `Добавить: ${addonObj.label}` });
+    const pickedLabels = state.draft.addonIds
+      .map(id => state.addons.find(a => a.id === id))
+      .filter(Boolean)
+      .map(a => a.label);
+    pushMsg(dlg, { from: "user", text: pickedLabels.length ? `Допуслуги: ${pickedLabels.join(", ")}` : "Без допуслуг" });
 
     const slots = getAvailableSlots(calc.service.durHours);
     const breakdown = [
@@ -844,7 +853,8 @@ select.price-input {
     if (slots.length === 0) {
       pushMsg(dlg, {
         from: "bot",
-        text: `Предварительная стоимость по прайсу: ${fmtRub(calc.total)}\n${breakdown.join("\n")}\n\nНа ближайшую неделю свободных окон на ${calc.service.durHours} ч нет. Передаю диалог Алине, чтобы подобрать индивидуальное время.`
+        text: `Предварительная стоимость по прайсу: ${fmtRub(calc.total)}\n${breakdown.join("\n")}\n\nНа ближайшую неделю свободных окон на ${calc.service.durHours} ч нет. Передаю диалог Алине, чтобы подобрать индивидуальное время.`,
+        actions: [{ label: "Открыть кабинет мастера →", act: "goAdmin", val: "1", primary: true }]
       });
       dlg.mode = "manual";
       dlg.reason = "Нет свободных слотов в календаре";
@@ -862,13 +872,93 @@ select.price-input {
     render({ scrollChat: true });
   }
 
+  function expireBooking(bkId) {
+    const bk = state.bookings.find(b => b.id === bkId);
+    if (!bk || bk.status !== "hold") return;
+    bk.status = "expired";
+    bk.holdSeconds = 0;
+    state.calendarEvents = state.calendarEvents.filter(e => e.bookingId !== bkId);
+    const dlg = state.dialogs.find(d => d.id === bk.dialogId);
+    if (dlg) {
+      pushMsg(dlg, {
+        from: "bot",
+        text: `Время временной брони (${bk.dayLabel}, ${bk.startHour}:00) истекло, слот в Google Календаре автоматически освобождён. Если актуально — выберите новое окно.`
+      });
+    }
+    showToast("Временная бронь истекла — слот освобождён в календаре");
+    render({ scrollChat: true });
+  }
+
+  function startReschedule(bkId) {
+    const bk = state.bookings.find(b => b.id === bkId);
+    if (!bk || bk.status !== "confirmed") return;
+    const dlg = getDemoDialog();
+    if (dlg.mode === "manual") {
+      dlg.mode = "ai";
+      dlg.reason = null;
+    }
+    state.rescheduleBookingId = bk.id;
+    const slots = getAvailableSlots(bk.durHours).filter(s => !(s.dayKey === bk.dayKey && s.startHour === bk.startHour));
+    pushMsg(dlg, { from: "user", text: `Хочу перенести запись «${bk.serviceName}» (более чем за 24 ч)` });
+    pushMsg(dlg, {
+      from: "bot",
+      text: `Конечно! До визита больше 24 часов, могу перенести автоматически. Выберите новое свободное окно на ${bk.durHours} ч:`,
+      actions: slots.map(s => ({
+        label: `${s.dayLabel}, ${s.startHour}:00–${s.endHour}:00`,
+        act: "pickSlot",
+        val: `${s.dayKey}|${s.startHour}|${s.endHour}|${s.dayLabel}`
+      }))
+    });
+    setRoute("client");
+    render({ scrollChat: true });
+  }
+
   function handlePickSlot(slotStr) {
     const dlg = getDemoDialog();
+    if (dlg.mode === "manual") { showToast("Диалог в ручном режиме — ИИ молчит"); return; }
     const [dayKey, startStr, endStr, dayLabel] = slotStr.split("|");
     const startHour = Number(startStr);
     const endHour = Number(endStr);
+
+    // Reschedule existing confirmed booking (> 24h)
+    if (state.rescheduleBookingId) {
+      const bk = state.bookings.find(b => b.id === state.rescheduleBookingId);
+      state.rescheduleBookingId = null;
+      if (bk && bk.status === "confirmed") {
+        const conflict = state.calendarEvents.some(ev => ev.bookingId !== bk.id && ev.day === dayKey && startHour < (ev.start + ev.dur) && endHour > ev.start);
+        if (conflict) {
+          pushMsg(dlg, { from: "bot", text: "Это окно уже занято. Выберите, пожалуйста, другое время." });
+          render({ scrollChat: true });
+          return;
+        }
+        const oldLabel = `${bk.dayLabel}, ${bk.startHour}:00`;
+        bk.dayKey = dayKey;
+        bk.dayLabel = dayLabel;
+        bk.startHour = startHour;
+        const ev = state.calendarEvents.find(e => e.bookingId === bk.id);
+        if (ev) { ev.day = dayKey; ev.start = startHour; }
+        pushMsg(dlg, { from: "user", text: `Переносим на ${dayLabel}, ${startHour}:00` });
+        pushMsg(dlg, {
+          from: "bot",
+          text: `Готово! Запись перенесена с ${oldLabel} на ${dayLabel}, ${startHour}:00–${endHour}:00. Старое окно в Google Календаре освобождено, предоплата ${fmtRub(state.prepayAmount)} сохранена.`
+        });
+        showToast("Запись перенесена, старый слот освобождён");
+        render({ scrollChat: true });
+        return;
+      }
+    }
+
     const calc = calcDraftPrice();
     if (!calc) return;
+
+    // Release any previous unpaid hold of this client before booking new slot
+    for (const old of state.bookings) {
+      if (old.dialogId === dlg.id && old.status === "hold") {
+        old.status = "cancelled";
+        old.holdSeconds = 0;
+        state.calendarEvents = state.calendarEvents.filter(e => e.bookingId !== old.id);
+      }
+    }
 
     // Double-booking guard
     const conflict = state.calendarEvents.some(ev => ev.day === dayKey && startHour < (ev.start + ev.dur) && endHour > ev.start);
@@ -912,7 +1002,7 @@ select.price-input {
     pushMsg(dlg, { from: "user", text: `Выбираю ${dayLabel}, ${startHour}:00` });
     pushMsg(dlg, {
       from: "bot",
-      text: `Поставила временную бронь в календаре на ${dayLabel}, ${startHour}:00–${endHour}:00 (удерживается ${state.holdMinutes} мин).\n\nДля подтверждения записи нужна предоплата ${fmtRub(state.prepayAmount)} (входит в стоимость ${fmtRub(calc.total)}).\nРеквизиты: ${state.payRequisites}\n\nПосле перевода нажмите кнопку ниже — Алина проверит поступление и подтвердит запись.`,
+      text: `Поставила временную бронь в календаре на ${dayLabel}, ${startHour}:00–${endHour}:00 (удерживается ${state.holdMinutes} мин).\n\nДля подтверждения записи нужна предоплата ${fmtRub(state.prepayAmount)} (входит в стоимость ${fmtRub(calc.total)}, остаток на месте ${fmtRub(Math.max(0, calc.total - state.prepayAmount))}).\nРеквизиты: ${state.payRequisites}\n\nПосле перевода нажмите кнопку ниже — Алина проверит поступление и подтвердит запись.`,
       actions: [
         { label: `Я перевела ${fmtRub(state.prepayAmount)}`, act: "clientPaid", val: bkId, primary: true }
       ]
@@ -927,7 +1017,7 @@ select.price-input {
     if (!bk || bk.status !== "hold") return;
     bk.status = "paid_wait";
     dlg.reason = `Проверка предоплаты ${fmtRub(state.prepayAmount)} (${bk.dayLabel}, ${bk.startHour}:00)`;
-    pushMsg(dlg, { from: "user", text: "Перевела предоплату 1 000 ₽!" });
+    pushMsg(dlg, { from: "user", text: `Перевела предоплату ${fmtRub(state.prepayAmount)}!` });
     pushMsg(dlg, {
       from: "bot",
       text: "Спасибо! Отправила уведомление Алине. Как только мастер проверит поступление и подтвердит оплату, я сразу пришлю подтверждение с адресом студии.",
@@ -941,6 +1031,10 @@ select.price-input {
 
   function handleStartConsult() {
     const dlg = getDemoDialog();
+    if (dlg.mode === "manual") {
+      showToast("Диалог в ручном режиме — ИИ молчит, пока мастер не вернёт управление");
+      return;
+    }
     pushMsg(dlg, { from: "user", text: "Не знаю, какая процедура мне подойдёт. Волосы после осветления сухие и пушатся." });
     pushMsg(dlg, {
       from: "bot",
@@ -954,6 +1048,10 @@ select.price-input {
 
   function handleSendDemoPhoto() {
     const dlg = getDemoDialog();
+    if (dlg.mode === "manual") {
+      showToast("Фото уже передано мастеру — ИИ на паузе");
+      return;
+    }
     dlg.hasPhoto = true;
     dlg.mode = "manual";
     dlg.reason = "Подбор процедуры по фото со спины";
@@ -972,6 +1070,10 @@ select.price-input {
 
   function handleRiskScenario() {
     const dlg = getDemoDialog();
+    if (dlg.mode === "manual") {
+      showToast("Диалог уже у мастера — ИИ на паузе");
+      return;
+    }
     pushMsg(dlg, { from: "user", text: "У меня бывала аллергия на составы, точно будет безопасно? И сделаете скидку 30%?" });
     dlg.mode = "manual";
     dlg.reason = "Противопоказание (аллергия) и запрос скидки";
@@ -983,6 +1085,33 @@ select.price-input {
       ]
     });
     showToast("Сработала защита: диалог передан мастеру");
+    render({ scrollChat: true });
+  }
+
+  function resetDemoDialog() {
+    const dlg = getDemoDialog();
+    dlg.mode = "ai";
+    dlg.reason = null;
+    dlg.hasPhoto = false;
+    dlg.hairSummary = "Параметры пока не собраны";
+    state.rescheduleBookingId = null;
+    state.draft.serviceId = null;
+    state.draft.lengthId = null;
+    state.draft.densityId = null;
+    state.draft.addonIds = [];
+    dlg.messages = [{
+      id: "m-reset-" + Date.now(),
+      from: "bot",
+      time: nowTime(),
+      text: "Здравствуйте! Я помощник Алины из студии «Шёлк и Форма». Подскажите, какую процедуру рассматриваете или пока не определились?",
+      actions: [
+        { label: "Ботокс для волос", act: "pickService", val: "botox" },
+        { label: "Кератиновое выпрямление", act: "pickService", val: "keratin" },
+        { label: "Холодное восстановление", act: "pickService", val: "cold" },
+        { label: "Не знаю, нужен подбор", act: "startConsult", val: "1" }
+      ]
+    }];
+    showToast("Диалог сброшен — можно пройти другой сценарий");
     render({ scrollChat: true });
   }
 
@@ -1209,7 +1338,7 @@ select.price-input {
   function renderClientChat() {
     const dlg = getDemoDialog();
     const calc = calcDraftPrice();
-    const activeBk = state.bookings.find(b => b.dialogId === "dlg-demo" && b.status !== "cancelled");
+    const activeBk = state.bookings.find(b => b.dialogId === "dlg-demo" && b.status !== "cancelled" && b.status !== "expired");
 
     const msgsHtml = dlg.messages.map((m, idx) => {
       const isLast = idx === dlg.messages.length - 1;
@@ -1219,6 +1348,15 @@ select.price-input {
         <div class="msg-meta">${esc(author)} · <span class="num">${esc(m.time)}</span></div>
         ${m.photo ? renderPhotoThumb() : ""}
         <div class="msg-bubble">${esc(m.text)}</div>
+        ${isLast && m.addonPicker && dlg.mode === "ai" ? `
+          <div class="msg-actions">
+            ${state.addons.slice(0, 2).map(a => {
+              const on = state.draft.addonIds.includes(a.id);
+              return `<button class="inline-btn ${on ? "is-selected" : ""}" data-act="toggleAddon" data-val="${a.id}">${on ? "✓ " : "+ "}${esc(a.label.split(" (")[0])} (+${fmtRub(a.price)})</button>`;
+            }).join("")}
+            <button class="inline-btn is-primary" data-act="finishAddons" data-val="done">${state.draft.addonIds.length ? `Готово (${state.draft.addonIds.length}) — показать расчёт и окна` : "Без допуслуг — показать расчёт и окна"}</button>
+          </div>
+        ` : ""}
         ${isLast && m.actions && m.actions.length && (dlg.mode === "ai" || m.actions.some(a => a.act === "goAdmin")) ? `
           <div class="msg-actions">
             ${m.actions.filter(a => dlg.mode === "ai" || a.act === "goAdmin").map(a => `<button class="inline-btn ${a.primary ? "is-primary" : ""}" data-act="${a.act}" data-val="${esc(a.val)}">${esc(a.label)}</button>`).join("")}
@@ -1239,10 +1377,13 @@ select.price-input {
               </div>
             </div>
           </div>
-          <span class="mode-pill ${dlg.mode === "manual" ? "mode-manual" : "mode-ai"}">
-            ${ic(dlg.mode === "manual" ? "hand" : "bot", "ic-sm")}
-            ${dlg.mode === "manual" ? "Ручной режим" : "ИИ ведёт"}
-          </span>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="mode-pill ${dlg.mode === "manual" ? "mode-manual" : "mode-ai"}">
+              ${ic(dlg.mode === "manual" ? "hand" : "bot", "ic-sm")}
+              ${dlg.mode === "manual" ? "Ручной режим" : "ИИ ведёт"}
+            </span>
+            <button class="chip-btn" style="min-height:32px;padding:4px 9px;background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.22);color:#fff" data-act="resetDialog" data-val="1" title="Начать диалог заново" aria-label="Начать диалог заново">${ic("refresh", "ic-sm")}</button>
+          </div>
         </div>
 
         <div class="scenario-bar">
@@ -1298,20 +1439,26 @@ select.price-input {
             <div style="font-size:14px;display:flex;flex-direction:column;gap:4px">
               <div><b>${esc(activeBk.serviceName)}</b></div>
               <div>${esc(activeBk.dayLabel)}, ${activeBk.startHour}:00 (${activeBk.durHours} ч)</div>
-              <div class="num">Стоимость: ${fmtRub(activeBk.price)}</div>
+              <div class="num">Стоимость: ${fmtRub(activeBk.price)} · остаток: ${fmtRub(Math.max(0, activeBk.price - state.prepayAmount))}</div>
             </div>
             ${activeBk.status === "hold" ? `
-              <button class="btn btn-primary" style="width:100%;margin-top:12px" data-act="clientPaid" data-val="${activeBk.id}">
-                ${ic("wallet", "ic-sm")}Я перевела ${fmtRub(state.prepayAmount)}
-              </button>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+                <button class="btn btn-primary" style="width:100%" data-act="clientPaid" data-val="${activeBk.id}">
+                  ${ic("wallet", "ic-sm")}Я перевела ${fmtRub(state.prepayAmount)}
+                </button>
+                <button class="btn btn-soft btn-sm" style="width:100%" data-act="expireHold" data-val="${activeBk.id}">
+                  ${ic("clock", "ic-sm")}Имитировать истечение брони
+                </button>
+              </div>
             ` : activeBk.status === "paid_wait" ? `
-              <button class="btn btn-soft" style="width:100%;margin-top:12px" data-route="admin">
+              <button class="btn btn-soft" style="width:100%;margin-top:12px" data-act="goAdmin" data-val="1">
                 ${ic("arrow-right", "ic-sm")}Открыть кабинет мастера для проверки
               </button>
             ` : `
               <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
                 <button class="btn btn-soft btn-sm" data-act="simReminder" data-val="${activeBk.id}">${ic("bell", "ic-sm")}Напоминание 24ч</button>
                 <button class="btn btn-soft btn-sm" data-act="simFeedback" data-val="${activeBk.id}">${ic("star", "ic-sm")}Запрос отзыва</button>
+                <button class="btn btn-soft btn-sm" data-act="startReschedule" data-val="${activeBk.id}">${ic("calendar", "ic-sm")}Перенести (&gt; 24ч)</button>
               </div>
             `}
           </div>
@@ -1377,6 +1524,7 @@ select.price-input {
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               ${b.status === "confirmed"
                 ? `<span class="status-pill st-ok">${ic("check", "ic-sm")}Подтверждено</span>
+                   <button class="btn btn-soft btn-sm" data-act="startReschedule" data-val="${b.id}">Перенести (&gt; 24ч)</button>
                    <button class="btn btn-soft btn-sm" data-act="simReminder" data-val="${b.id}">Напоминание 24ч</button>
                    <button class="btn btn-soft btn-sm" data-act="simFeedback" data-val="${b.id}">Отзыв</button>
                    <button class="btn btn-danger btn-sm" data-act="cancelBooking" data-val="${b.id}">Отменить</button>`
@@ -1385,7 +1533,9 @@ select.price-input {
                   : b.status === "hold"
                     ? `<span class="status-pill st-warn">Бронь <span class="js-hold-timer num" data-bk="${b.id}">${fmtTimer(b.holdSeconds)}</span></span>
                        <button class="btn btn-primary btn-sm" data-act="clientPaid" data-val="${b.id}">Оплатила ${fmtRub(state.prepayAmount)}</button>`
-                    : `<span class="status-pill st-danger">Отменена</span>`
+                    : b.status === "expired"
+                      ? `<span class="status-pill st-danger">Истекла (слот снят)</span>`
+                      : `<span class="status-pill st-danger">Отменена</span>`
               }
             </div>
           </div>
@@ -1472,11 +1622,14 @@ select.price-input {
             <div style="font-weight:700;font-size:16px">${esc(sel.clientName)} <span style="font-weight:400;color:var(--ink-muted)">${esc(sel.username)}</span></div>
             <div style="font-size:12.5px;color:var(--ink-muted)">${esc(sel.reason || sel.hairSummary)}</div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             ${sel.mode === "ai"
               ? `<button class="btn btn-soft btn-sm" data-act="adminTake" data-val="${sel.id}">${ic("hand", "ic-sm")}Взять диалог</button>`
-              : `<button class="btn btn-primary btn-sm" data-act="adminReturn" data-val="${sel.id}">${ic("bot", "ic-sm")}Вернуть управление ИИ</button>
-                 ${sel.hasPhoto ? `<button class="btn btn-soft btn-sm" data-act="adminReturnCold" data-val="${sel.id}">Назначить «Холодное» и вернуть ИИ</button>` : ""}`
+              : `<select class="price-input" id="assignSrvSelect" style="width:auto;min-height:36px;height:36px;font-size:13px;padding:4px 32px 4px 10px" aria-label="Назначить процедуру">
+                   <option value="">Без смены процедуры</option>
+                   ${state.services.map(s => `<option value="${s.id}" ${sel.hasPhoto && s.id === "cold" ? "selected" : ""}>Назначить: ${esc(s.name)}</option>`).join("")}
+                 </select>
+                 <button class="btn btn-primary btn-sm" data-act="adminReturnSelect" data-val="${sel.id}">${ic("bot", "ic-sm")}Вернуть ИИ</button>`
             }
           </div>
         </div>
@@ -1544,7 +1697,10 @@ select.price-input {
           ${day.off ? `<div style="font-size:12.5px;color:var(--ink-muted)">Бот не предлагает запись в среду.</div>` : ""}
           ${evs.map(e => `
             <div class="cal-event ${e.type === "hold" ? "ev-hold" : (e.type === "block" ? "ev-block" : "")}">
-              <div class="num" style="font-weight:700">${e.start}:00–${e.start + e.dur}:00</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <div class="num" style="font-weight:700">${e.start}:00–${e.start + e.dur}:00</div>
+                ${e.type === "block" ? `<button style="width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--ink-muted)" data-act="removeBlock" data-val="${e.id}" title="Снять блокировку" aria-label="Снять блокировку">${ic("x", "ic-sm")}</button>` : ""}
+              </div>
               <div>${esc(e.title)}</div>
             </div>
           `).join("")}
@@ -1572,6 +1728,38 @@ select.price-input {
             <input class="price-input" type="number" min="1000" max="50000" step="100" name="srv_${s.id}" value="${s.basePrice}" required>
           </div>
         `).join("")}
+        <div class="price-row">
+          <div>
+            <div style="font-weight:600">Допуслуга: Пилинг кожи головы</div>
+            <div style="font-size:12.5px;color:var(--ink-muted)">30–45 минут</div>
+          </div>
+          <div style="font-size:13px;color:var(--ink-muted)">Цена, ₽</div>
+          <input class="price-input" type="number" min="0" max="20000" step="100" name="addon_peeling" value="${state.addons[0].price}" required>
+        </div>
+        <div class="price-row">
+          <div>
+            <div style="font-weight:600">Допуслуга: Подравнивание кончиков</div>
+            <div style="font-size:12.5px;color:var(--ink-muted)">20–30 минут</div>
+          </div>
+          <div style="font-size:13px;color:var(--ink-muted)">Цена, ₽</div>
+          <input class="price-input" type="number" min="0" max="20000" step="100" name="addon_trim" value="${state.addons[1].price}" required>
+        </div>
+        <div class="price-row">
+          <div>
+            <div style="font-weight:600">Доплата за густые волосы</div>
+            <div style="font-size:12.5px;color:var(--ink-muted)">Повышенная густота (очень густые = ×2)</div>
+          </div>
+          <div style="font-size:13px;color:var(--ink-muted)">Доплата, ₽</div>
+          <input class="price-input" type="number" min="0" max="10000" step="100" name="density_thick" value="${state.densities[1].add}" required>
+        </div>
+        <div class="price-row">
+          <div>
+            <div style="font-weight:600">Размер предоплаты</div>
+            <div style="font-size:12.5px;color:var(--ink-muted)">Входит в итоговую стоимость, подтверждает мастер</div>
+          </div>
+          <div style="font-size:13px;color:var(--ink-muted)">Сумма, ₽</div>
+          <input class="price-input" type="number" min="0" max="10000" step="100" name="prepayAmount" value="${state.prepayAmount}" required>
+        </div>
         <div class="price-row">
           <div>
             <div style="font-weight:600">Время удержания временной брони (TTL)</div>
@@ -1639,14 +1827,11 @@ select.price-input {
     renderPult();
     renderModal();
 
-    if (opts.scrollChat) {
-      const feed = document.getElementById("clientChatFeed");
-      if (feed) feed.scrollTop = feed.scrollHeight;
-    }
-    if (opts.scrollAdminChat) {
-      const feed = document.getElementById("adminChatFeed");
-      if (feed) feed.scrollTop = feed.scrollHeight;
-    }
+    // Always scroll chat feeds to latest message
+    const cFeed = document.getElementById("clientChatFeed");
+    if (cFeed) cFeed.scrollTop = cFeed.scrollHeight;
+    const aFeed = document.getElementById("adminChatFeed");
+    if (aFeed) aFeed.scrollTop = aFeed.scrollHeight;
   }
 
   // Event delegation
@@ -1687,18 +1872,31 @@ select.price-input {
     else if (act === "pickFromCatalog") { setRoute("client"); handlePickService(val); }
     else if (act === "pickLength") handlePickLength(val);
     else if (act === "pickDensity") handlePickDensity(val);
-    else if (act === "pickAddon") handlePickAddon(val);
+    else if (act === "toggleAddon") handleToggleAddon(val);
+    else if (act === "finishAddons") handleFinishAddons(null);
+    else if (act === "pickAddon") handleFinishAddons(val);
     else if (act === "pickSlot") handlePickSlot(val);
     else if (act === "clientPaid") handleClientPaid(val);
+    else if (act === "expireHold") expireBooking(val);
+    else if (act === "startReschedule") startReschedule(val);
+    else if (act === "resetDialog") resetDemoDialog();
     else if (act === "startConsult") handleStartConsult();
     else if (act === "sendDemoPhoto") handleSendDemoPhoto();
     else if (act === "riskScenario") handleRiskScenario();
-    else if (act === "selectAdminDlg") { state.adminSelectedDialogId = val; render(); }
+    else if (act === "selectAdminDlg") { state.adminSelectedDialogId = val; render({ scrollAdminChat: true }); }
     else if (act === "adminTake") adminTakeDialog(val);
     else if (act === "adminReturn") adminReturnAI(val, null);
-    else if (act === "adminReturnCold") adminReturnAI(val, "cold");
+    else if (act === "adminReturnSelect") {
+      const selEl = document.getElementById("assignSrvSelect");
+      adminReturnAI(val, selEl ? selEl.value : null);
+    }
     else if (act === "adminConfirmPay") adminConfirmPayment(val);
     else if (act === "adminRejectPay") adminRejectPayment(val);
+    else if (act === "removeBlock") {
+      state.calendarEvents = state.calendarEvents.filter(ev => ev.id !== val);
+      showToast("Ручная блокировка снята — окно снова доступно");
+      render();
+    }
     else if (act === "simReminder") simulateReminder(val);
     else if (act === "simFeedback") simulateFeedback(val);
     else if (act === "cancelBooking") {
@@ -1722,7 +1920,7 @@ select.price-input {
       dlg.mode = "manual";
       dlg.reason = "Запрос переноса менее чем за 24 часа";
       pushMsg(dlg, { from: "user", text: "Мне нужно перенести запись." });
-      pushMsg(dlg, { from: "bot", text: "До процедуры осталось меньше 24 часов, поэтому решение о переносе принимает Алина. Передала диалог мастеру." });
+      pushMsg(dlg, { from: "bot", text: "До процедуры осталось меньше 24 часов, поэтому решение о переносе принимает Алина. Передала диалог мастеру.", actions: [{ label: "Открыть кабинет мастера →", act: "goAdmin", val: "1", primary: true }] });
       render({ scrollChat: true });
     } else if (act === "rateVisit") {
       const [bkId, scoreStr] = val.split("|");
@@ -1732,7 +1930,7 @@ select.price-input {
       if (score <= 3) {
         dlg.mode = "manual";
         dlg.reason = `Негативная обратная связь (${score}/5)`;
-        pushMsg(dlg, { from: "bot", text: "Спасибо за честную обратную связь! Мне очень жаль, что остались замечания — передаю диалог Алине, чтобы она лично всё уточнила." });
+        pushMsg(dlg, { from: "bot", text: "Спасибо за честную обратную связь! Мне очень жаль, что остались замечания — передаю диалог Алине, чтобы она лично всё уточнила.", actions: [{ label: "Открыть кабинет мастера →", act: "goAdmin", val: "1", primary: true }] });
       } else {
         pushMsg(dlg, { from: "bot", text: "Спасибо за высокую оценку! Будем рады видеть вас снова." });
       }
@@ -1766,6 +1964,12 @@ select.price-input {
       e.preventDefault();
       const day = document.getElementById("blockDay").value;
       const start = Number(document.getElementById("blockHour").value);
+      const end = start + 2;
+      const conflict = state.calendarEvents.some(ev => ev.day === day && start < (ev.start + ev.dur) && end > ev.start);
+      if (conflict) {
+        showToast("Это время уже занято или заблокировано — выберите другое");
+        return;
+      }
       state.calendarEvents.push({
         id: "ev-blk-" + Date.now().toString().slice(-4),
         day, start, dur: 2, type: "block", title: "Ручная блокировка мастера"
@@ -1781,21 +1985,36 @@ select.price-input {
         const v = Number(fd.get("srv_" + s.id));
         if (v >= 1000 && v <= 50000) s.basePrice = v;
       }
+      const pPeel = Number(fd.get("addon_peeling"));
+      if (pPeel >= 0 && pPeel <= 20000) state.addons[0].price = pPeel;
+      const pTrim = Number(fd.get("addon_trim"));
+      if (pTrim >= 0 && pTrim <= 20000) state.addons[1].price = pTrim;
+      const dThick = Number(fd.get("density_thick"));
+      if (dThick >= 0 && dThick <= 10000) {
+        state.densities[1].add = dThick;
+        state.densities[2].add = dThick * 2;
+      }
+      const prepay = Number(fd.get("prepayAmount"));
+      if (prepay >= 0 && prepay <= 10000) state.prepayAmount = prepay;
       const hm = Number(fd.get("holdMinutes"));
       if (hm >= 10 && hm <= 180) state.holdMinutes = hm;
-      showToast("Прайс обновлён — клиентский калькулятор пересчитан");
+      showToast("Прайс и правила обновлены — расчёт пересчитан");
       render();
     }
   });
 
-  // Live hold-timer ticker (updates only timer nodes without touching focus/scroll)
+  // Live hold-timer ticker (auto-expires unpaid hold at 00:00 and frees calendar slot)
   setInterval(() => {
     for (const b of state.bookings) {
       if (b.status === "hold" && b.holdSeconds > 0) {
         b.holdSeconds -= 1;
-        document.querySelectorAll(`.js-hold-timer[data-bk="${b.id}"]`).forEach(el => {
-          el.textContent = fmtTimer(b.holdSeconds);
-        });
+        if (b.holdSeconds <= 0) {
+          expireBooking(b.id);
+        } else {
+          document.querySelectorAll(`.js-hold-timer[data-bk="${b.id}"]`).forEach(el => {
+            el.textContent = fmtTimer(b.holdSeconds);
+          });
+        }
       }
     }
   }, 1000);
