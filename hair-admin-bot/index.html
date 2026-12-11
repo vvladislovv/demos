@@ -1,0 +1,1731 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Шёлк и Форма — ИИ-администратор студии реконструкции волос (Демо)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tenor+Sans&family=Wix+Madefor+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F6F2EE;
+  --surface: #FFFFFF;
+  --surface-2: #FBF8F5;
+  --surface-brand: #35232D;
+  --surface-brand-ink: #FDF9F6;
+  --border: #E5DCD4;
+  --border-strong: #CFC1B6;
+  --ink: #21171D;
+  --ink-muted: #6C5D66;
+  --accent: #8B3A5E;
+  --accent-hover: #742E4D;
+  --accent-ink: #FFFFFF;
+  --sel: #F3E2EB;
+  --selInk: #662040;
+  --ok: #1F7A56;
+  --ok-bg: #E7F5EE;
+  --warn: #B56C10;
+  --warn-bg: #FDF2E2;
+  --danger: #B83A3A;
+  --danger-bg: #FCE9E9;
+  --chat-bot: #FFFFFF;
+  --chat-user: #35232D;
+  --chat-user-ink: #FFFFFF;
+  --chat-master: #F6ECEF;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font-display: "Tenor Sans", Georgia, serif;
+  --font-sans: "Wix Madefor Text", system-ui, -apple-system, sans-serif;
+}
+
+[data-theme="dark"] {
+  --bg: #151013;
+  --surface: #1F181C;
+  --surface-2: #282025;
+  --surface-brand: #2B1C24;
+  --surface-brand-ink: #FAF3F6;
+  --border: #382C33;
+  --border-strong: #513F49;
+  --ink: #F5EDF1;
+  --ink-muted: #A997A1;
+  --accent: #D6749F;
+  --accent-hover: #E389B0;
+  --accent-ink: #1A0F15;
+  --sel: #4E273B;
+  --selInk: #FFD9EA;
+  --ok: #55C99A;
+  --ok-bg: #1A3329;
+  --warn: #F0B45A;
+  --warn-bg: #362A17;
+  --danger: #F07B7B;
+  --danger-bg: #3A1F21;
+  --chat-bot: #282025;
+  --chat-user: #8B3A5E;
+  --chat-user-ink: #FFFFFF;
+  --chat-master: #39232E;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: none; background: none; padding: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.ic { width: 18px; height: 18px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
+.ic-sm { width: 15px; height: 15px; }
+.ic-lg { width: 22px; height: 22px; }
+
+/* Frame modes */
+.stage { min-height: 100vh; padding: 20px 20px 104px; display: flex; justify-content: center; }
+.app-shell { width: 100%; max-width: 1220px; transition: max-width 220ms var(--ease-out); }
+
+.stage.is-phone { align-items: flex-start; padding-top: 24px; }
+.stage.is-phone .app-shell {
+  width: 390px; max-width: 390px; height: 800px; max-height: 800px;
+  border-radius: 34px; border: 8px solid #261C22; overflow: hidden;
+  background: var(--bg); position: relative; display: flex; flex-direction: column;
+  box-shadow: 0 24px 60px rgba(24, 12, 18, 0.22);
+  container-type: inline-size;
+}
+.stage.is-phone .app-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 16px; }
+
+/* Top Bar */
+.topbar {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px 18px; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.brand-mark {
+  width: 38px; height: 38px; border-radius: 12px; background: var(--surface-brand); color: var(--surface-brand-ink);
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.brand-title { font-family: var(--font-display); font-size: 18px; line-height: 1.15; }
+.brand-sub { font-size: 12px; color: var(--ink-muted); display: flex; align-items: center; gap: 6px; }
+.demo-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
+
+.nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.nav-tab {
+  min-height: 40px; padding: 8px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 500;
+  color: var(--ink-muted); border: 1px solid transparent; display: inline-flex; align-items: center; gap: 7px;
+  transition: background 180ms var(--ease-out), color 180ms var(--ease-out), border-color 180ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.nav-tab:hover { color: var(--ink); background: var(--surface-2); }
+.nav-tab:active { transform: scale(0.97); }
+.nav-tab.is-active { background: var(--sel); color: var(--selInk); border-color: var(--selInk); font-weight: 600; }
+.badge-count {
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  background: var(--accent); color: var(--accent-ink); display: inline-grid; place-items: center;
+}
+
+/* Client Layout: Chat + Live Calculator/Booking Sidebar */
+.client-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr); gap: 16px; align-items: start; }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  min-width: 0;
+}
+.card-pad { padding: 18px; }
+.card-head {
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+
+/* Chat */
+.chat-panel { display: flex; flex-direction: column; height: 640px; overflow: hidden; }
+.chat-header {
+  padding: 14px 18px; background: var(--surface-brand); color: var(--surface-brand-ink);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+}
+.chat-bot-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.chat-avatar {
+  width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.14);
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.chat-bot-name { font-weight: 600; font-size: 15px; line-height: 1.2; }
+.chat-bot-status { font-size: 12px; opacity: 0.84; display: flex; align-items: center; gap: 6px; }
+
+.mode-pill {
+  padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+}
+.mode-ai { background: rgba(85, 201, 154, 0.2); color: #A9F3D3; }
+.mode-manual { background: rgba(240, 180, 90, 0.25); color: #FFE1AD; }
+
+.scenario-bar {
+  padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+  display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex-shrink: 0;
+}
+.scenario-label { font-size: 12px; color: var(--ink-muted); margin-right: 4px; }
+.chip-btn {
+  min-height: 34px; padding: 6px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.chip-btn:hover { border-color: var(--accent); background: var(--sel); color: var(--selInk); }
+.chip-btn:active { transform: scale(0.97); }
+
+.chat-feed {
+  flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  background: var(--bg);
+}
+.msg { max-width: 86%; display: flex; flex-direction: column; gap: 6px; animation: msgIn 220ms var(--ease-out) both; }
+.msg.from-bot { align-self: flex-start; }
+.msg.from-master { align-self: flex-start; }
+.msg.from-user { align-self: flex-end; align-items: flex-end; }
+.msg-meta { font-size: 11.5px; color: var(--ink-muted); display: flex; align-items: center; gap: 6px; }
+.msg-bubble {
+  padding: 11px 14px; border-radius: 16px; border: 1px solid var(--border);
+  background: var(--chat-bot); color: var(--ink); font-size: 14.5px; line-height: 1.48;
+  white-space: pre-line; word-break: break-word;
+}
+.msg.from-user .msg-bubble {
+  background: var(--chat-user); color: var(--chat-user-ink); border-color: transparent;
+  border-bottom-right-radius: 5px;
+}
+.msg.from-bot .msg-bubble { border-bottom-left-radius: 5px; }
+.msg.from-master .msg-bubble {
+  background: var(--chat-master); border-color: var(--accent); border-bottom-left-radius: 5px;
+}
+.msg-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.inline-btn {
+  min-height: 38px; padding: 7px 12px; border-radius: 11px; font-size: 13px; font-weight: 500;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+  transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.inline-btn:hover { background: var(--sel); color: var(--selInk); border-color: var(--selInk); }
+.inline-btn:active { transform: scale(0.97); }
+.inline-btn.is-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.inline-btn.is-primary:hover { background: var(--accent-hover); color: var(--accent-ink); }
+.inline-btn.is-selected { background: var(--sel); color: var(--selInk); border-color: var(--selInk); font-weight: 600; }
+
+.photo-card {
+  width: 210px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: var(--surface);
+}
+.photo-cap { padding: 8px 10px; font-size: 12px; color: var(--ink-muted); }
+
+.chat-input-bar {
+  padding: 12px 14px; background: var(--surface); border-top: 1px solid var(--border);
+  display: flex; gap: 8px; align-items: center; flex-shrink: 0;
+}
+.text-input {
+  flex: 1; min-width: 0; min-height: 44px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--ink);
+  font-size: 16px; outline: none;
+  transition: border-color 150ms var(--ease-out);
+}
+.text-input:focus { border-color: var(--accent); background: var(--surface); }
+
+.btn {
+  min-height: 44px; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background 160ms var(--ease-out), transform 120ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-soft { background: var(--surface-2); color: var(--ink); border: 1px solid var(--border-strong); }
+.btn-soft:hover { background: var(--sel); color: var(--selInk); border-color: var(--selInk); }
+.btn-ok { background: var(--ok); color: #FFFFFF; }
+.btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
+.btn-sm { min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 10px; }
+
+/* Summary / Calculator Sidebar */
+.calc-summary { display: flex; flex-direction: column; gap: 14px; }
+.summary-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
+.summary-row:last-child { border-bottom: none; }
+.summary-total { font-size: 22px; font-weight: 700; color: var(--ink); }
+.rule-box {
+  padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 13px; color: var(--ink-muted); display: flex; gap: 10px; align-items: flex-start;
+}
+
+/* Status pills (text + shape) */
+.status-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.st-ok { background: var(--ok-bg); color: var(--ok); }
+.st-warn { background: var(--warn-bg); color: var(--warn); }
+.st-danger { background: var(--danger-bg); color: var(--danger); }
+.st-neutral { background: var(--surface-2); color: var(--ink-muted); border: 1px solid var(--border); }
+
+/* Catalog Grid */
+.catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.service-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  overflow: hidden; display: flex; flex-direction: column;
+  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+.service-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.service-art { height: 118px; display: flex; align-items: center; justify-content: center; padding: 12px; position: relative; }
+.service-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.service-title { font-family: var(--font-display); font-size: 18px; }
+.service-meta { font-size: 13px; color: var(--ink-muted); display: flex; gap: 10px; flex-wrap: wrap; }
+.service-price { font-size: 17px; font-weight: 700; margin-top: auto; padding-top: 6px; }
+
+/* Admin Layout */
+.kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; min-width: 0; }
+.kpi-label { font-size: 12.5px; color: var(--ink-muted); margin-bottom: 6px; }
+.kpi-val { font-size: 26px; font-weight: 700; line-height: 1.1; }
+.kpi-delta { font-size: 12px; margin-top: 6px; color: var(--ok); font-weight: 600; }
+.kpi-delta.is-warn { color: var(--warn); }
+
+.attention-banner {
+  background: var(--warn-bg); border: 1px solid var(--warn); border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+.admin-split { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
+.dialog-list { display: flex; flex-direction: column; gap: 8px; }
+.dialog-item {
+  width: 100%; text-align: left; padding: 13px 14px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px;
+  transition: border-color 150ms var(--ease-out), background 150ms var(--ease-out);
+}
+.dialog-item:hover { border-color: var(--accent); }
+.dialog-item.is-selected { background: var(--sel); border-color: var(--selInk); }
+.dialog-item.is-selected .dialog-name { color: var(--selInk); }
+.dialog-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dialog-name { font-weight: 600; font-size: 14.5px; }
+.dialog-preview { font-size: 13px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Calendar Grid */
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.cal-day {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+  min-width: 0; display: flex; flex-direction: column; gap: 8px; min-height: 240px;
+}
+.cal-day.is-off { background: var(--surface-2); opacity: 0.72; }
+.cal-day-head { border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+.cal-day-name { font-weight: 700; font-size: 14px; }
+.cal-day-hours { font-size: 12px; color: var(--ink-muted); }
+.cal-event {
+  padding: 8px 10px; border-radius: 10px; font-size: 12.5px; line-height: 1.35;
+  border-left: 3px solid var(--ok); background: var(--ok-bg); color: var(--ink);
+}
+.cal-event.ev-hold { border-left-color: var(--warn); background: var(--warn-bg); }
+.cal-event.ev-block { border-left-color: var(--ink-muted); background: var(--surface-2); color: var(--ink-muted); }
+
+/* Price Editor */
+.price-list { display: flex; flex-direction: column; gap: 10px; }
+.price-row {
+  display: grid; grid-template-columns: minmax(0, 1.5fr) 120px 150px; gap: 12px; align-items: center;
+  padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border);
+}
+.price-input {
+  width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+  font-size: 16px; font-variant-numeric: tabular-nums;
+}
+
+/* Demo Pult (P1: floating capsule bottom center) */
+.pult {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 60;
+  background: var(--surface-brand); color: var(--surface-brand-ink);
+  border: 1px solid rgba(255,255,255,0.14); border-radius: 999px;
+  padding: 6px 8px; display: flex; align-items: center; gap: 6px;
+  box-shadow: 0 12px 32px rgba(20, 10, 16, 0.28); max-width: calc(100vw - 24px);
+}
+.pult-btn {
+  min-height: 36px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 500;
+  color: rgba(253, 249, 246, 0.8); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  transition: background 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+.pult-btn:hover { color: #FFFFFF; background: rgba(255,255,255,0.1); }
+.pult-btn.is-on { background: #FFFFFF; color: #26161F; font-weight: 700; }
+.pult-sep { width: 1px; height: 20px; background: rgba(255,255,255,0.18); flex-shrink: 0; }
+.pult-fab { display: none; }
+
+/* Modal / Guide */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(18, 10, 14, 0.56); z-index: 80;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-box {
+  width: 100%; max-width: 520px; max-height: 85vh; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 22px;
+  animation: modalIn 220ms var(--ease-out) both;
+}
+.guide-step { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.guide-step:last-child { border-bottom: none; }
+.guide-num {
+  width: 26px; height: 26px; border-radius: 50%; background: var(--sel); color: var(--selInk);
+  font-weight: 700; font-size: 13px; display: grid; place-items: center; flex-shrink: 0;
+}
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 76px; right: 20px; z-index: 90;
+  background: var(--surface-brand); color: var(--surface-brand-ink);
+  padding: 12px 16px; border-radius: 14px; font-size: 14px; font-weight: 500;
+  display: flex; align-items: center; gap: 9px; box-shadow: 0 12px 28px rgba(0,0,0,0.22);
+  animation: msgIn 200ms var(--ease-out) both; max-width: calc(100vw - 36px);
+}
+
+/* Animations */
+@keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes modalIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+.entry-anim { animation: msgIn 420ms var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Container query for 390px phone preview inside desktop */
+@container (max-width: 760px) {
+  .topbar { border-radius: 0; border-left: none; border-right: none; border-top: none; padding: 10px 12px; margin-bottom: 10px; }
+  .brand-sub { display: none; }
+  .client-grid, .admin-split { grid-template-columns: 1fr; }
+  .chat-panel { height: 520px; border-radius: 14px; margin: 0 10px; }
+  .calc-summary { padding: 0 10px; }
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 10px; }
+  .cal-grid { grid-template-columns: 1fr; padding: 0 10px; }
+  .price-row { grid-template-columns: 1fr; }
+  .attention-banner, .catalog-grid { margin-left: 10px; margin-right: 10px; }
+}
+
+/* Real mobile screens */
+@media (max-width: 820px) {
+  .stage { padding: 10px 10px 80px; }
+  .stage.is-phone { padding: 0; }
+  .stage.is-phone .app-shell { width: 100%; max-width: 100%; height: 100dvh; max-height: none; border: none; border-radius: 0; }
+  .client-grid, .admin-split { grid-template-columns: 1fr; }
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cal-grid { grid-template-columns: 1fr; }
+  .price-row { grid-template-columns: 1fr; }
+  .chat-panel { height: 520px; }
+  .nav-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab { white-space: nowrap; flex-shrink: 0; }
+  .pult-desktop-only { display: none; }
+  .pult { bottom: 12px; left: auto; right: 12px; transform: none; padding: 0; background: transparent; border: none; box-shadow: none; }
+  .pult.is-open { left: 12px; right: 12px; background: var(--surface-brand); padding: 8px; border-radius: 18px; flex-wrap: wrap; justify-content: center; box-shadow: 0 12px 32px rgba(20,10,16,0.34); }
+  .pult:not(.is-open) .pult-items { display: none; }
+  .pult-items { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+  .pult-fab {
+    display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%;
+    background: var(--surface-brand); color: var(--surface-brand-ink); box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+  }
+  .pult.is-open .pult-fab { width: 36px; height: 36px; background: rgba(255,255,255,0.14); box-shadow: none; }
+  body.modal-open .pult { display: none; }
+}
+@media (min-width: 821px) {
+  .pult-items { display: flex; align-items: center; gap: 6px; }
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="ic-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol><symbol id="ic-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol><symbol id="ic-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="ic-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="ic-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="ic-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="ic-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="ic-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></symbol><symbol id="ic-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol><symbol id="ic-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol><symbol id="ic-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol><symbol id="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol><symbol id="ic-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol><symbol id="ic-smartphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol><symbol id="ic-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></symbol><symbol id="ic-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol><symbol id="ic-message" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol><symbol id="ic-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol><symbol id="ic-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="ic-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol><symbol id="ic-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="ic-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="ic-map-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="ic-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></symbol><symbol id="ic-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol><symbol id="ic-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol></svg>
+
+<div class="stage" id="stage">
+  <div class="app-shell entry-anim" id="appShell">
+    <div class="app-scroll" id="appRoot"></div>
+  </div>
+</div>
+
+<!-- Floating Demo Pult (P1) -->
+<div class="pult" id="demoPult" aria-label="Пульт демо">
+  <button class="pult-fab" id="pultToggle" title="Пульт демо" aria-label="Открыть пульт демо">
+    <svg class="ic"><use href="#ic-sliders"/></svg>
+  </button>
+  <div class="pult-items" id="pultItems"></div>
+</div>
+
+<div id="modalMount"></div>
+<div id="toastMount"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const VALID_ROUTES = new Set([
+    "client", "client-catalog", "client-bookings",
+    "admin", "admin-calendar", "admin-price"
+  ]);
+
+  function esc(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function ic(name, cls = "ic") {
+    return `<svg class="${cls}" aria-hidden="true"><use href="#ic-${name}"/></svg>`;
+  }
+
+  function fmtRub(n) {
+    return Number(n || 0).toLocaleString("ru-RU") + " ₽";
+  }
+
+  function fmtTimer(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  function nowTime() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  // Unique SVG illustrations per procedure (no generic icon tiles)
+  function serviceArt(id) {
+    const map = {
+      keratin: { bg: "#F4E5EC", svg: '<svg width="110" height="82" viewBox="0 0 110 82" fill="none"><path d="M18 12C34 26 24 54 38 70M36 10C52 24 42 54 56 72M54 10C70 24 60 54 74 72M72 12C88 26 78 54 92 70" stroke="#8B3A5E" stroke-width="3.2" stroke-linecap="round"/><circle cx="88" cy="20" r="5" fill="#D6749F"/></svg>' },
+      botox: { bg: "#EAEFF6", svg: '<svg width="110" height="82" viewBox="0 0 110 82" fill="none"><path d="M22 64C22 36 42 18 55 12C68 18 88 36 88 64" stroke="#365A8C" stroke-width="3" stroke-linecap="round"/><path d="M36 66C38 44 48 30 55 24C62 30 72 44 74 66" stroke="#6E94C9" stroke-width="2.6" stroke-linecap="round"/><circle cx="55" cy="48" r="7" fill="#365A8C" fill-opacity="0.22"/></svg>' },
+      nano: { bg: "#F6EFE2", svg: '<svg width="110" height="82" viewBox="0 0 110 82" fill="none"><path d="M16 56Q38 14 55 42T94 24" stroke="#A66A19" stroke-width="3.2" stroke-linecap="round"/><path d="M16 66Q38 24 55 52T94 34" stroke="#D49A42" stroke-width="2.4" stroke-linecap="round"/><circle cx="84" cy="54" r="6" fill="#E3B566"/></svg>' },
+      cold: { bg: "#E7F4F1", svg: '<svg width="110" height="82" viewBox="0 0 110 82" fill="none"><path d="M55 12V70M29 27L81 55M81 27L29 55" stroke="#1F7A56" stroke-width="2.8" stroke-linecap="round"/><circle cx="55" cy="41" r="11" fill="#1F7A56" fill-opacity="0.16" stroke="#1F7A56" stroke-width="2.4"/></svg>' },
+      total: { bg: "#EFEAF6", svg: '<svg width="110" height="82" viewBox="0 0 110 82" fill="none"><rect x="24" y="16" width="62" height="50" rx="25" stroke="#644196" stroke-width="3"/><path d="M38 42C46 28 64 28 72 42C64 56 46 56 38 42Z" fill="#644196" fill-opacity="0.18" stroke="#644196" stroke-width="2.4"/></svg>' },
+      collagen: { bg: "#F7EAE6", svg: '<svg width="110" height="82" viewBox="0 0 110 82" fill="none"><circle cx="42" cy="42" r="20" stroke="#B0513D" stroke-width="2.8"/><circle cx="68" cy="42" r="20" stroke="#D98875" stroke-width="2.8"/><circle cx="55" cy="42" r="6" fill="#B0513D"/></svg>' }
+    };
+    return map[id] || map.botox;
+  }
+
+  // Initial Shared State (Fictional studio "Шёлк и Форма", master Alina)
+  const state = {
+    route: "client",
+    theme: "light",
+    phoneMode: false,
+    pultOpen: false,
+    guideOpen: false,
+    prepayAmount: 1000,
+    holdMinutes: 30,
+    studioName: "Шёлк и Форма",
+    masterName: "Алины",
+    masterShort: "Алина",
+    address: "г. Москва, ул. Малая Бронная, 18, к. 2 (демо)",
+    payRequisites: "+7 (900) 000-00-00 · СБП (Т-Банк, Алина С., демо)",
+    services: [
+      { id: "keratin", name: "Кератиновое выпрямление", durLabel: "3–4 часа", durHours: 4, basePrice: 6500, desc: "Гладкость и зеркальный блеск до 5 месяцев." },
+      { id: "botox", name: "Ботокс для волос", durLabel: "2–3 часа", durHours: 3, basePrice: 5500, desc: "Питание, мягкость и снятие пушистости без потери объёма." },
+      { id: "nano", name: "Нанопластика", durLabel: "3–5 часов", durHours: 5, basePrice: 7500, desc: "Выпрямление на аминокислотном составе для плотных волос." },
+      { id: "cold", name: "Холодное восстановление", durLabel: "1–2 часа", durHours: 2, basePrice: 4000, desc: "Бережное восстановление для осветлённых и ломких волос." },
+      { id: "total", name: "Тотальная реконструкция", durLabel: "2–4 часа", durHours: 4, basePrice: 7000, desc: "Глубокое многоступенчатое восстановление структуры." },
+      { id: "collagen", name: "Коллагеновое восстановление", durLabel: "1,5–2 часа", durHours: 2, basePrice: 4800, desc: "Эластичность, плотность и живой блеск по всей длине." }
+    ],
+    lengths: [
+      { id: "shoulders", label: "До плеч", add: 0 },
+      { id: "blades", label: "До лопаток", add: 1000 },
+      { id: "waist", label: "До поясницы", add: 2000 },
+      { id: "below", label: "Ниже поясницы", add: 3000 }
+    ],
+    densities: [
+      { id: "normal", label: "Обычная", add: 0 },
+      { id: "thick", label: "Густые", add: 1000 },
+      { id: "very_thick", label: "Очень густые", add: 2000 }
+    ],
+    addons: [
+      { id: "peeling", label: "Пилинг кожи головы (30–45 мин)", price: 2000 },
+      { id: "trim", label: "Подравнивание кончиков (20–30 мин)", price: 1000 },
+      { id: "care", label: "Подбор домашнего ухода", price: 0 }
+    ],
+    schedule: [
+      { key: "mon", label: "Пн, 14 дек", open: 10, close: 20, off: false },
+      { key: "tue", label: "Вт, 15 дек", open: 10, close: 20, off: false },
+      { key: "wed", label: "Ср, 16 дек", open: 0, close: 0, off: true },
+      { key: "thu", label: "Чт, 17 дек", open: 10, close: 20, off: false },
+      { key: "fri", label: "Пт, 18 дек", open: 10, close: 20, off: false },
+      { key: "sat", label: "Сб, 19 дек", open: 10, close: 19, off: false },
+      { key: "sun", label: "Вс, 20 дек", open: 10, close: 18, off: false }
+    ],
+    calendarEvents: [
+      { id: "ev-1", day: "mon", start: 11, dur: 3, type: "confirmed", title: "Елена К. · Ботокс", clientId: "dlg-elena" },
+      { id: "ev-2", day: "tue", start: 10, dur: 4, type: "confirmed", title: "Анна В. · Кератин", clientId: "dlg-anna" },
+      { id: "ev-3", day: "thu", start: 14, dur: 2, type: "block", title: "Личная бронь мастера (вручную)" },
+      { id: "ev-4", day: "sat", start: 12, dur: 4, type: "confirmed", title: "Мария П. · Реконструкция", clientId: "dlg-maria" }
+    ],
+    activeDialogId: "dlg-demo",
+    adminSelectedDialogId: "dlg-demo",
+    // Current client draft calculation
+    draft: {
+      serviceId: null,
+      lengthId: null,
+      densityId: null,
+      addonIds: [],
+      selectedSlot: null,
+      clientName: "Ольга (вы)"
+    },
+    bookings: [
+      {
+        id: "bk-101",
+        dialogId: "dlg-elena",
+        clientName: "Елена К.",
+        serviceId: "botox",
+        serviceName: "Ботокс для волос",
+        dayKey: "mon",
+        dayLabel: "Пн, 14 дек",
+        startHour: 11,
+        durHours: 3,
+        price: 7500,
+        status: "confirmed", // hold | paid_wait | confirmed | cancelled
+        holdSeconds: 0,
+        reminded: false,
+        feedback: null
+      }
+    ],
+    dialogs: [
+      {
+        id: "dlg-demo",
+        clientName: "Ольга (текущий чат)",
+        username: "@olga_demo",
+        mode: "ai", // ai | manual
+        reason: null,
+        hasPhoto: false,
+        hairSummary: "Параметры пока не собраны",
+        bookingId: null,
+        messages: [
+          {
+            id: "m-1",
+            from: "bot",
+            time: "10:00",
+            text: "Здравствуйте! Я помощник Алины из студии «Шёлк и Форма». Подскажите, какую процедуру рассматриваете или пока не определились?",
+            actions: [
+              { label: "Ботокс для волос", act: "pickService", val: "botox" },
+              { label: "Кератиновое выпрямление", act: "pickService", val: "keratin" },
+              { label: "Холодное восстановление", act: "pickService", val: "cold" },
+              { label: "Не знаю, нужен подбор", act: "startConsult", val: "1" }
+            ]
+          }
+        ]
+      },
+      {
+        id: "dlg-irina",
+        clientName: "Ирина М.",
+        username: "@irina_m_demo",
+        mode: "manual",
+        reason: "Подбор процедуры по фото (осветлённые волосы)",
+        hasPhoto: true,
+        hairSummary: "До лопаток, осветление 2 мес. назад, сухость кончиков",
+        bookingId: null,
+        messages: [
+          { id: "mi-1", from: "user", time: "09:14", text: "Здравствуйте! Волосы после блонда сильно пушатся, не знаю, что выбрать." },
+          { id: "mi-2", from: "bot", time: "09:14", text: "Здравствуйте! Понимаю вас. Пришлите, пожалуйста, фото волос со спины при дневном освещении — я передам его Алине, чтобы она подобрала бережную процедуру." },
+          { id: "mi-3", from: "user", time: "09:16", text: "Отправила фото со спины.", photo: true },
+          { id: "mi-4", from: "bot", time: "09:16", text: "Спасибо! Передала фото и описание Алине. Я ставлю автоответы на паузу — мастер посмотрит и ответит вам лично в этом чате." }
+        ]
+      }
+    ]
+  };
+
+  function getService(id) {
+    return state.services.find(s => s.id === id) || null;
+  }
+
+  function calcDraftPrice() {
+    const srv = getService(state.draft.serviceId);
+    if (!srv) return null;
+    const len = state.lengths.find(l => l.id === state.draft.lengthId);
+    const den = state.densities.find(d => d.id === state.draft.densityId);
+    const addonsSum = state.draft.addonIds.reduce((acc, aid) => {
+      const a = state.addons.find(x => x.id === aid);
+      return acc + (a ? a.price : 0);
+    }, 0);
+    const total = srv.basePrice + (len ? len.add : 0) + (den ? den.add : 0) + addonsSum;
+    return {
+      service: srv,
+      length: len,
+      density: den,
+      addonsSum,
+      total,
+      complete: Boolean(srv && len && den)
+    };
+  }
+
+  function getAvailableSlots(durHours) {
+    const slots = [];
+    for (const day of state.schedule) {
+      if (day.off) continue;
+      for (let h = day.open; h <= day.close - durHours; h += 2) {
+        const conflict = state.calendarEvents.some(ev => {
+          if (ev.day !== day.key) return false;
+          const evEnd = ev.start + ev.dur;
+          const slotEnd = h + durHours;
+          return h < evEnd && slotEnd > ev.start;
+        });
+        if (!conflict) {
+          slots.push({ dayKey: day.key, dayLabel: day.label, startHour: h, endHour: h + durHours });
+        }
+      }
+    }
+    return slots.slice(0, 6);
+  }
+
+  let toastTimer = null;
+  function showToast(text) {
+    const mount = document.getElementById("toastMount");
+    mount.innerHTML = `<div class="toast">${ic("check-circle", "ic")}<span>${esc(text)}</span></div>`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { mount.innerHTML = ""; }, 2800);
+  }
+
+  function setRoute(route) {
+    if (!VALID_ROUTES.has(route)) route = "client";
+    state.route = route;
+    try { history.replaceState(null, "", "#" + route); } catch (_) {}
+    render();
+  }
+
+  function pushMsg(dlg, msg) {
+    dlg.messages.push(Object.assign({ id: "m-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), time: nowTime() }, msg));
+  }
+
+  function getDemoDialog() {
+    return state.dialogs.find(d => d.id === "dlg-demo");
+  }
+
+  // Bot logic (deterministic pricing & rules)
+  function handlePickService(serviceId) {
+    const dlg = getDemoDialog();
+    const srv = getService(serviceId);
+    if (!srv) return;
+    if (dlg.mode === "manual") {
+      showToast("Диалог в ручном режиме — ИИ молчит, пока мастер не вернёт управление");
+      return;
+    }
+    state.draft.serviceId = srv.id;
+    state.draft.lengthId = null;
+    state.draft.densityId = null;
+    state.draft.addonIds = [];
+    state.draft.selectedSlot = null;
+    dlg.hairSummary = `${srv.name}`;
+
+    pushMsg(dlg, { from: "user", text: `Хочу записаться на: ${srv.name}` });
+    pushMsg(dlg, {
+      from: "bot",
+      text: `Отличный выбор! ${srv.name} занимает ${srv.durLabel} (бронируем ${srv.durHours} ч по верхней границе, чтобы не торопиться).\nПодскажите, пожалуйста, какая у вас длина волос?`,
+      actions: state.lengths.map(l => ({ label: `${l.label} (${l.add ? "+" + fmtRub(l.add) : "база"})`, act: "pickLength", val: l.id }))
+    });
+    render({ scrollChat: true });
+  }
+
+  function handlePickLength(lengthId) {
+    const dlg = getDemoDialog();
+    const len = state.lengths.find(l => l.id === lengthId);
+    if (!len || !state.draft.serviceId) return;
+    state.draft.lengthId = len.id;
+    const srv = getService(state.draft.serviceId);
+    dlg.hairSummary = `${srv.name}, длина: ${len.label.toLowerCase()}`;
+
+    pushMsg(dlg, { from: "user", text: `Длина: ${len.label}` });
+    pushMsg(dlg, {
+      from: "bot",
+      text: "Спасибо! А какая густота волос?",
+      actions: state.densities.map(d => ({ label: `${d.label}${d.add ? " (+" + fmtRub(d.add) + ")" : ""}`, act: "pickDensity", val: d.id }))
+    });
+    render({ scrollChat: true });
+  }
+
+  function handlePickDensity(densityId) {
+    const dlg = getDemoDialog();
+    const den = state.densities.find(d => d.id === densityId);
+    if (!den || !state.draft.serviceId) return;
+    state.draft.densityId = den.id;
+    const srv = getService(state.draft.serviceId);
+    const len = state.lengths.find(l => l.id === state.draft.lengthId);
+    dlg.hairSummary = `${srv.name}, ${len ? len.label.toLowerCase() : ""}, ${den.label.toLowerCase()}`;
+
+    pushMsg(dlg, { from: "user", text: `Густота: ${den.label}` });
+    pushMsg(dlg, {
+      from: "bot",
+      text: "Нужны ли дополнительные услуги? Можно пропустить — ничего не навязываю.",
+      actions: [
+        { label: `Пилинг кожи головы (+${fmtRub(state.addons[0].price)})`, act: "pickAddon", val: "peeling" },
+        { label: `Подравнивание кончиков (+${fmtRub(state.addons[1].price)})`, act: "pickAddon", val: "trim" },
+        { label: "Без допуслуг — показать расчёт и окна", act: "pickAddon", val: "none", primary: true }
+      ]
+    });
+    render({ scrollChat: true });
+  }
+
+  function handlePickAddon(addonVal) {
+    const dlg = getDemoDialog();
+    if (addonVal !== "none" && !state.draft.addonIds.includes(addonVal)) {
+      state.draft.addonIds.push(addonVal);
+    }
+    const calc = calcDraftPrice();
+    if (!calc) return;
+    const addonObj = state.addons.find(a => a.id === addonVal);
+    pushMsg(dlg, { from: "user", text: addonVal === "none" ? "Без допуслуг" : `Добавить: ${addonObj.label}` });
+
+    const slots = getAvailableSlots(calc.service.durHours);
+    const breakdown = [
+      `• ${calc.service.name}: ${fmtRub(calc.service.basePrice)}`,
+      `• Длина (${calc.length.label}): +${fmtRub(calc.length.add)}`,
+      `• Густота (${calc.density.label}): +${fmtRub(calc.density.add)}`
+    ];
+    if (calc.addonsSum > 0) breakdown.push(`• Допуслуги: +${fmtRub(calc.addonsSum)}`);
+
+    if (slots.length === 0) {
+      pushMsg(dlg, {
+        from: "bot",
+        text: `Предварительная стоимость по прайсу: ${fmtRub(calc.total)}\n${breakdown.join("\n")}\n\nНа ближайшую неделю свободных окон на ${calc.service.durHours} ч нет. Передаю диалог Алине, чтобы подобрать индивидуальное время.`
+      });
+      dlg.mode = "manual";
+      dlg.reason = "Нет свободных слотов в календаре";
+    } else {
+      pushMsg(dlg, {
+        from: "bot",
+        text: `Предварительная стоимость (расчёт по прайсу): ${fmtRub(calc.total)}\n${breakdown.join("\n")}\n\nПроверила Google Календарь (среда — выходной, учтены ручные брони). Ближайшие свободные окна на ${calc.service.durHours} ч:`,
+        actions: slots.map(s => ({
+          label: `${s.dayLabel}, ${s.startHour}:00–${s.endHour}:00`,
+          act: "pickSlot",
+          val: `${s.dayKey}|${s.startHour}|${s.endHour}|${s.dayLabel}`
+        }))
+      });
+    }
+    render({ scrollChat: true });
+  }
+
+  function handlePickSlot(slotStr) {
+    const dlg = getDemoDialog();
+    const [dayKey, startStr, endStr, dayLabel] = slotStr.split("|");
+    const startHour = Number(startStr);
+    const endHour = Number(endStr);
+    const calc = calcDraftPrice();
+    if (!calc) return;
+
+    // Double-booking guard
+    const conflict = state.calendarEvents.some(ev => ev.day === dayKey && startHour < (ev.start + ev.dur) && endHour > ev.start);
+    if (conflict) {
+      pushMsg(dlg, { from: "bot", text: "Ой, это окно только что заняли. Выберите, пожалуйста, другое время." });
+      render({ scrollChat: true });
+      return;
+    }
+
+    const bkId = "bk-" + Date.now().toString().slice(-4);
+    const evId = "ev-" + Date.now().toString().slice(-4);
+    const booking = {
+      id: bkId,
+      eventId: evId,
+      dialogId: dlg.id,
+      clientName: state.draft.clientName,
+      serviceId: calc.service.id,
+      serviceName: calc.service.name,
+      dayKey,
+      dayLabel,
+      startHour,
+      durHours: calc.service.durHours,
+      price: calc.total,
+      status: "hold",
+      holdSeconds: state.holdMinutes * 60,
+      reminded: false,
+      feedback: null
+    };
+    state.bookings.unshift(booking);
+    dlg.bookingId = bkId;
+    state.calendarEvents.push({
+      id: evId,
+      day: dayKey,
+      start: startHour,
+      dur: calc.service.durHours,
+      type: "hold",
+      title: `${state.draft.clientName} · ${calc.service.name} (бронь)`,
+      bookingId: bkId
+    });
+
+    pushMsg(dlg, { from: "user", text: `Выбираю ${dayLabel}, ${startHour}:00` });
+    pushMsg(dlg, {
+      from: "bot",
+      text: `Поставила временную бронь в календаре на ${dayLabel}, ${startHour}:00–${endHour}:00 (удерживается ${state.holdMinutes} мин).\n\nДля подтверждения записи нужна предоплата ${fmtRub(state.prepayAmount)} (входит в стоимость ${fmtRub(calc.total)}).\nРеквизиты: ${state.payRequisites}\n\nПосле перевода нажмите кнопку ниже — Алина проверит поступление и подтвердит запись.`,
+      actions: [
+        { label: `Я перевела ${fmtRub(state.prepayAmount)}`, act: "clientPaid", val: bkId, primary: true }
+      ]
+    });
+    showToast("Временная бронь создана в Google Календаре");
+    render({ scrollChat: true });
+  }
+
+  function handleClientPaid(bkId) {
+    const dlg = getDemoDialog();
+    const bk = state.bookings.find(b => b.id === bkId);
+    if (!bk || bk.status !== "hold") return;
+    bk.status = "paid_wait";
+    dlg.reason = `Проверка предоплаты ${fmtRub(state.prepayAmount)} (${bk.dayLabel}, ${bk.startHour}:00)`;
+    pushMsg(dlg, { from: "user", text: "Перевела предоплату 1 000 ₽!" });
+    pushMsg(dlg, {
+      from: "bot",
+      text: "Спасибо! Отправила уведомление Алине. Как только мастер проверит поступление и подтвердит оплату, я сразу пришлю подтверждение с адресом студии.",
+      actions: [
+        { label: "Открыть кабинет мастера и подтвердить →", act: "goAdmin", val: "1", primary: true }
+      ]
+    });
+    showToast("Уведомление об оплате отправлено мастеру");
+    render({ scrollChat: true });
+  }
+
+  function handleStartConsult() {
+    const dlg = getDemoDialog();
+    pushMsg(dlg, { from: "user", text: "Не знаю, какая процедура мне подойдёт. Волосы после осветления сухие и пушатся." });
+    pushMsg(dlg, {
+      from: "bot",
+      text: "Поняла вас! Чтобы Алина точно подобрала безопасный состав, пришлите, пожалуйста, фото волос со спины при хорошем освещении.",
+      actions: [
+        { label: "Отправить демо-фото волос со спины", act: "sendDemoPhoto", val: "1", primary: true }
+      ]
+    });
+    render({ scrollChat: true });
+  }
+
+  function handleSendDemoPhoto() {
+    const dlg = getDemoDialog();
+    dlg.hasPhoto = true;
+    dlg.mode = "manual";
+    dlg.reason = "Подбор процедуры по фото со спины";
+    dlg.hairSummary = "Осветлённые, сухие, нужен подбор мастером";
+    pushMsg(dlg, { from: "user", text: "Вот фото волос со спины при дневном свете.", photo: true });
+    pushMsg(dlg, {
+      from: "bot",
+      text: "Спасибо! Передала фото и вашу анкету Алине. Автоответы ИИ поставлены на паузу — мастер посмотрит фото и ответит вам прямо здесь.",
+      actions: [
+        { label: "Открыть кабинет мастера (посмотреть фото) →", act: "goAdmin", val: "1", primary: true }
+      ]
+    });
+    showToast("Диалог и фото переданы мастеру. ИИ на паузе.");
+    render({ scrollChat: true });
+  }
+
+  function handleRiskScenario() {
+    const dlg = getDemoDialog();
+    pushMsg(dlg, { from: "user", text: "У меня бывала аллергия на составы, точно будет безопасно? И сделаете скидку 30%?" });
+    dlg.mode = "manual";
+    dlg.reason = "Противопоказание (аллергия) и запрос скидки";
+    pushMsg(dlg, {
+      from: "bot",
+      text: "Спасибо, что предупредили об аллергии — я не могу подтверждать безопасность при противопоказаниях и менять цены по прайсу.\n\nПередаю диалог Алине, ставлю автоответы на паузу. Мастер лично проконсультирует вас.",
+      actions: [
+        { label: "Открыть кабинет мастера (посмотреть перехват) →", act: "goAdmin", val: "1", primary: true }
+      ]
+    });
+    showToast("Сработала защита: диалог передан мастеру");
+    render({ scrollChat: true });
+  }
+
+  function handleClientFreeText(raw) {
+    const text = raw.trim();
+    if (!text) return;
+    const dlg = getDemoDialog();
+    pushMsg(dlg, { from: "user", text });
+
+    if (dlg.mode === "manual") {
+      showToast("Сообщение доставлено мастеру (ИИ молчит в ручном режиме)");
+      render({ scrollChat: true });
+      return;
+    }
+
+    const low = text.toLowerCase();
+    if (/(аллерг|противопоказ|беремен|ожог|жалоб|претенз|скидк|дешевл|мастер)/.test(low)) {
+      dlg.mode = "manual";
+      dlg.reason = "Нестандартный запрос / ограничения ИИ";
+      pushMsg(dlg, {
+        from: "bot",
+        text: "Этот вопрос лучше обсудить напрямую с Алиной — я не ставлю диагнозы и не меняю прайс самостоятельно. Передала переписку мастеру и поставила автоответы на паузу."
+      });
+      showToast("Диалог переведён на мастера");
+    } else if (/кератин/.test(low)) {
+      state.draft.serviceId = "keratin";
+      pushMsg(dlg, {
+        from: "bot",
+        text: "Кератиновое выпрямление занимает 3–4 часа. Подскажите длину волос, чтобы я рассчитала предварительную стоимость по прайсу:",
+        actions: state.lengths.map(l => ({ label: l.label, act: "pickLength", val: l.id }))
+      });
+    } else if (/ботокс/.test(low)) {
+      state.draft.serviceId = "botox";
+      pushMsg(dlg, {
+        from: "bot",
+        text: "Ботокс для волос занимает 2–3 часа. Подскажите длину волос для расчёта по прайсу:",
+        actions: state.lengths.map(l => ({ label: l.label, act: "pickLength", val: l.id }))
+      });
+    } else if (/адрес|где находитесь|график/.test(low)) {
+      pushMsg(dlg, {
+        from: "bot",
+        text: `Студия «${state.studioName}»: ${state.address}.\nГрафик работы: Пн, Вт, Чт, Пт 10:00–20:00; Сб 10:00–19:00; Вс 10:00–18:00; среда — выходной.`
+      });
+    } else {
+      pushMsg(dlg, {
+        from: "bot",
+        text: "С удовольствием помогу! Выберите, пожалуйста, процедуру или нажмите «Нужен подбор», если хотите посоветоваться с мастером по фото:",
+        actions: [
+          { label: "Ботокс для волос", act: "pickService", val: "botox" },
+          { label: "Кератиновое выпрямление", act: "pickService", val: "keratin" },
+          { label: "Нужен подбор по фото", act: "startConsult", val: "1" }
+        ]
+      });
+    }
+    render({ scrollChat: true });
+  }
+
+  // Admin Actions
+  function adminTakeDialog(dlgId) {
+    const dlg = state.dialogs.find(d => d.id === dlgId);
+    if (!dlg) return;
+    dlg.mode = "manual";
+    showToast("Вы взяли диалог. ИИ-ответы для клиента отключены.");
+    render();
+  }
+
+  function adminReturnAI(dlgId, assignServiceId) {
+    const dlg = state.dialogs.find(d => d.id === dlgId);
+    if (!dlg) return;
+    dlg.mode = "ai";
+    dlg.reason = null;
+    if (dlg.id === "dlg-demo" && assignServiceId) {
+      const srv = getService(assignServiceId);
+      if (srv) {
+        state.draft.serviceId = srv.id;
+        pushMsg(dlg, {
+          from: "bot",
+          text: `Алина рекомендовала вам «${srv.name}» (${srv.durLabel}). Продолжаю запись! Подскажите длину волос для точного расчёта по прайсу:`,
+          actions: state.lengths.map(l => ({ label: l.label, act: "pickLength", val: l.id }))
+        });
+      }
+    } else if (dlg.id === "dlg-demo") {
+      pushMsg(dlg, { from: "bot", text: "Я снова на связи! Подскажите, подобрать удобное окошко для записи?" });
+    }
+    showToast("Управление возвращено ИИ с сохранением контекста");
+    render();
+  }
+
+  function adminSendMessage(dlgId, raw) {
+    const text = raw.trim();
+    if (!text) return;
+    const dlg = state.dialogs.find(d => d.id === dlgId);
+    if (!dlg) return;
+    dlg.mode = "manual";
+    pushMsg(dlg, { from: "master", text });
+    showToast("Сообщение отправлено клиенту от имени бота");
+    render({ scrollAdminChat: true });
+  }
+
+  function adminConfirmPayment(bkId) {
+    const bk = state.bookings.find(b => b.id === bkId);
+    if (!bk) return;
+    bk.status = "confirmed";
+    bk.holdSeconds = 0;
+    const ev = state.calendarEvents.find(e => e.bookingId === bkId);
+    if (ev) {
+      ev.type = "confirmed";
+      ev.title = `${bk.clientName} · ${bk.serviceName}`;
+    }
+    const dlg = state.dialogs.find(d => d.id === bk.dialogId);
+    if (dlg) {
+      dlg.reason = null;
+      pushMsg(dlg, {
+        from: "bot",
+        text: `Предоплата ${fmtRub(state.prepayAmount)} подтверждена! Ждём вас на процедуру:\n• Услуга: ${bk.serviceName}\n• Дата и время: ${bk.dayLabel}, ${bk.startHour}:00 (${bk.durHours} ч)\n• Предварительная стоимость: ${fmtRub(bk.price)} (остаток ${fmtRub(bk.price - state.prepayAmount)})\n• Адрес: ${state.address}\n\nЗа 24 часа я пришлю напоминание.`
+      });
+    }
+    showToast("Предоплата подтверждена, запись закреплена в календаре");
+    render();
+  }
+
+  function adminRejectPayment(bkId) {
+    const bk = state.bookings.find(b => b.id === bkId);
+    if (!bk) return;
+    bk.status = "cancelled";
+    bk.holdSeconds = 0;
+    state.calendarEvents = state.calendarEvents.filter(e => e.bookingId !== bkId);
+    const dlg = state.dialogs.find(d => d.id === bk.dialogId);
+    if (dlg) {
+      dlg.reason = null;
+      pushMsg(dlg, {
+        from: "bot",
+        text: "Поступление предоплаты не подтвердилось, поэтому временная бронь снята. Если произошла ошибка — напишите сюда, передам Алине."
+      });
+    }
+    showToast("Оплата отклонена, слот в календаре освобождён");
+    render();
+  }
+
+  function simulateReminder(bkId) {
+    const bk = state.bookings.find(b => b.id === bkId);
+    if (!bk) return;
+    bk.reminded = true;
+    const dlg = getDemoDialog();
+    pushMsg(dlg, {
+      from: "bot",
+      text: `Напоминание за 24 часа: ждём вас на «${bk.serviceName}» (${bk.dayLabel}, ${bk.startHour}:00). Подтвердите, пожалуйста, визит:`,
+      actions: [
+        { label: "Подтверждаю визит", act: "confirmVisit", val: bk.id, primary: true },
+        { label: "Нужен перенос (< 24 ч)", act: "lateReschedule", val: bk.id }
+      ]
+    });
+    setRoute("client");
+    showToast("Напоминание за 24 ч отправлено в чат клиента");
+  }
+
+  function simulateFeedback(bkId) {
+    const bk = state.bookings.find(b => b.id === bkId);
+    if (!bk) return;
+    const dlg = getDemoDialog();
+    pushMsg(dlg, {
+      from: "bot",
+      text: `Спасибо за визит на «${bk.serviceName}»! Как вам результат? Оцените, пожалуйста, от 1 до 5:`,
+      actions: [
+        { label: "5 — всё супер", act: "rateVisit", val: `${bk.id}|5`, primary: true },
+        { label: "2 — есть замечание", act: "rateVisit", val: `${bk.id}|2` }
+      ]
+    });
+    setRoute("client");
+    showToast("Запрос отзыва отправлен в чат клиента");
+  }
+
+  // Rendering helpers
+  function renderPhotoThumb() {
+    return `<div class="photo-card">
+      <svg viewBox="0 0 210 118" width="100%" height="118" style="display:block;background:#EFE7E1">
+        <rect width="210" height="118" fill="#EFE7E1"/>
+        <path d="M62 118C66 72 74 32 105 26C136 32 144 72 148 118Z" fill="#C9A88A"/>
+        <path d="M74 118C78 76 86 42 105 38C124 42 132 76 136 118" stroke="#9C7A5C" stroke-width="2" fill="none"/>
+        <path d="M88 118C90 80 96 48 105 42C114 48 120 80 122 118" stroke="#B08D6E" stroke-width="1.6" fill="none"/>
+        <circle cx="176" cy="24" r="10" fill="#FFF7E2"/>
+      </svg>
+      <div class="photo-cap">Фото волос со спины (демо-пример)</div>
+    </div>`;
+  }
+
+  function renderTopbar() {
+    const isAdmin = state.route.startsWith("admin");
+    const attentionCount = state.dialogs.filter(d => d.mode === "manual").length + state.bookings.filter(b => b.status === "paid_wait").length;
+    const clientBkCount = state.bookings.filter(b => b.dialogId === "dlg-demo" && b.status !== "cancelled").length;
+
+    const tabs = isAdmin
+      ? [
+          { r: "admin", label: "Диалоги", icon: "message", badge: attentionCount || null },
+          { r: "admin-calendar", label: "Google Календарь", icon: "calendar" },
+          { r: "admin-price", label: "Прайс и правила", icon: "edit" }
+        ]
+      : [
+          { r: "client", label: "Чат с ботом", icon: "message" },
+          { r: "client-catalog", label: "Услуги и цены", icon: "sparkles" },
+          { r: "client-bookings", label: "Мои записи", icon: "calendar", badge: clientBkCount || null }
+        ];
+
+    return `<header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">${ic(isAdmin ? "shield" : "sparkles", "ic-lg")}</div>
+        <div>
+          <div class="brand-title">${esc(state.studioName)}</div>
+          <div class="brand-sub"><span class="demo-dot"></span>${isAdmin ? `Кабинет мастера (${esc(state.masterShort)}) · Telegram` : `Помощник ${esc(state.masterName)} · Telegram 24/7`} · демо-данные</div>
+        </div>
+      </div>
+      <nav class="nav-tabs" aria-label="Разделы">
+        ${tabs.map(t => `
+          <button class="nav-tab ${state.route === t.r ? "is-active" : ""}" data-route="${t.r}">
+            ${ic(t.icon, "ic-sm")}
+            <span>${esc(t.label)}</span>
+            ${t.badge ? `<span class="badge-count num">${t.badge}</span>` : ""}
+          </button>
+        `).join("")}
+      </nav>
+    </header>`;
+  }
+
+  function renderClientChat() {
+    const dlg = getDemoDialog();
+    const calc = calcDraftPrice();
+    const activeBk = state.bookings.find(b => b.dialogId === "dlg-demo" && b.status !== "cancelled");
+
+    const msgsHtml = dlg.messages.map((m, idx) => {
+      const isLast = idx === dlg.messages.length - 1;
+      const cls = m.from === "user" ? "from-user" : (m.from === "master" ? "from-master" : "from-bot");
+      const author = m.from === "user" ? "Вы" : (m.from === "master" ? `Мастер ${state.masterShort} (ручной режим)` : `Помощник ${state.masterName}`);
+      return `<div class="msg ${cls}">
+        <div class="msg-meta">${esc(author)} · <span class="num">${esc(m.time)}</span></div>
+        ${m.photo ? renderPhotoThumb() : ""}
+        <div class="msg-bubble">${esc(m.text)}</div>
+        ${isLast && m.actions && m.actions.length && (dlg.mode === "ai" || m.actions.some(a => a.act === "goAdmin")) ? `
+          <div class="msg-actions">
+            ${m.actions.filter(a => dlg.mode === "ai" || a.act === "goAdmin").map(a => `<button class="inline-btn ${a.primary ? "is-primary" : ""}" data-act="${a.act}" data-val="${esc(a.val)}">${esc(a.label)}</button>`).join("")}
+          </div>
+        ` : ""}
+      </div>`;
+    }).join("");
+
+    return `<div class="client-grid">
+      <section class="card chat-panel" aria-label="Чат с ИИ-администратором">
+        <div class="chat-header">
+          <div class="chat-bot-info">
+            <div class="chat-avatar">${ic(dlg.mode === "manual" ? "user" : "bot", "ic")}</div>
+            <div>
+              <div class="chat-bot-name">Помощник ${esc(state.masterName)}</div>
+              <div class="chat-bot-status">
+                ${dlg.mode === "manual" ? "Мастер в чате · ИИ на паузе" : "Онлайн 24/7 · Telegram-бот"}
+              </div>
+            </div>
+          </div>
+          <span class="mode-pill ${dlg.mode === "manual" ? "mode-manual" : "mode-ai"}">
+            ${ic(dlg.mode === "manual" ? "hand" : "bot", "ic-sm")}
+            ${dlg.mode === "manual" ? "Ручной режим" : "ИИ ведёт"}
+          </span>
+        </div>
+
+        <div class="scenario-bar">
+          <span class="scenario-label">Сценарии:</span>
+          <button class="chip-btn" data-act="pickService" data-val="botox">${ic("sparkles", "ic-sm")}Знаю процедуру</button>
+          <button class="chip-btn" data-act="startConsult" data-val="1">${ic("camera", "ic-sm")}Подбор по фото</button>
+          <button class="chip-btn" data-act="riskScenario" data-val="1">${ic("alert", "ic-sm")}Аллергия / скидка</button>
+        </div>
+
+        <div class="chat-feed" id="clientChatFeed">${msgsHtml}</div>
+
+        <form class="chat-input-bar" id="clientChatForm">
+          <input class="text-input" id="clientInput" type="text" placeholder="Напишите боту (напр.: Хочу кератин или Адрес)..." autocomplete="off">
+          <button class="btn btn-primary" type="submit" aria-label="Отправить">${ic("send", "ic")}</button>
+        </form>
+      </section>
+
+      <aside class="calc-summary">
+        <div class="card card-pad">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+            <h2 style="font-size:20px">Расчёт по прайсу</h2>
+            <span class="status-pill st-neutral">${ic("lock", "ic-sm")}Считает код</span>
+          </div>
+          ${calc ? `
+            <div class="summary-row"><span>Процедура</span><b>${esc(calc.service.name)}</b></div>
+            <div class="summary-row"><span>База</span><span class="num">${fmtRub(calc.service.basePrice)}</span></div>
+            <div class="summary-row"><span>Длина</span><span class="num">${calc.length ? `${esc(calc.length.label)} (+${fmtRub(calc.length.add)})` : "уточняется"}</span></div>
+            <div class="summary-row"><span>Густота</span><span class="num">${calc.density ? `${esc(calc.density.label)} (+${fmtRub(calc.density.add)})` : "уточняется"}</span></div>
+            ${calc.addonsSum ? `<div class="summary-row"><span>Допуслуги</span><span class="num">+${fmtRub(calc.addonsSum)}</span></div>` : ""}
+            <div class="summary-row" style="padding-top:12px">
+              <span>Предварительно</span>
+              <span class="summary-total num">${fmtRub(calc.total)}</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--ink-muted);margin-top:6px">
+              Длительность: ${esc(calc.service.durLabel)} · бронь ${calc.service.durHours} ч · предоплата ${fmtRub(state.prepayAmount)}
+            </div>
+          ` : `
+            <p style="margin:0;color:var(--ink-muted);font-size:14px">Выберите процедуру в чате или в каталоге — здесь сразу появится прозрачный расчёт по прайсу мастера.</p>
+          `}
+        </div>
+
+        ${activeBk ? `
+          <div class="card card-pad">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+              <h3 style="font-size:18px">Текущая бронь</h3>
+              ${activeBk.status === "confirmed"
+                ? `<span class="status-pill st-ok">${ic("check", "ic-sm")}Подтверждено</span>`
+                : activeBk.status === "paid_wait"
+                  ? `<span class="status-pill st-warn">${ic("clock", "ic-sm")}Ждёт мастера</span>`
+                  : `<span class="status-pill st-warn">${ic("clock", "ic-sm")}Бронь <span class="js-hold-timer num" data-bk="${activeBk.id}">${fmtTimer(activeBk.holdSeconds)}</span></span>`
+              }
+            </div>
+            <div style="font-size:14px;display:flex;flex-direction:column;gap:4px">
+              <div><b>${esc(activeBk.serviceName)}</b></div>
+              <div>${esc(activeBk.dayLabel)}, ${activeBk.startHour}:00 (${activeBk.durHours} ч)</div>
+              <div class="num">Стоимость: ${fmtRub(activeBk.price)}</div>
+            </div>
+            ${activeBk.status === "hold" ? `
+              <button class="btn btn-primary" style="width:100%;margin-top:12px" data-act="clientPaid" data-val="${activeBk.id}">
+                ${ic("wallet", "ic-sm")}Я перевела ${fmtRub(state.prepayAmount)}
+              </button>
+            ` : activeBk.status === "paid_wait" ? `
+              <button class="btn btn-soft" style="width:100%;margin-top:12px" data-route="admin">
+                ${ic("arrow-right", "ic-sm")}Открыть кабинет мастера для проверки
+              </button>
+            ` : `
+              <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+                <button class="btn btn-soft btn-sm" data-act="simReminder" data-val="${activeBk.id}">${ic("bell", "ic-sm")}Напоминание 24ч</button>
+                <button class="btn btn-soft btn-sm" data-act="simFeedback" data-val="${activeBk.id}">${ic("star", "ic-sm")}Запрос отзыва</button>
+              </div>
+            `}
+          </div>
+        ` : ""}
+
+        <div class="rule-box">
+          ${ic("shield", "ic")}
+          <div><b>Границы ИИ:</b> не придумывает цены и слоты, не подтверждает оплату по скриншоту, молчит в ручном режиме.</div>
+        </div>
+      </aside>
+    </div>`;
+  }
+
+  function renderClientCatalog() {
+    return `<div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+        <div>
+          <h1 style="font-size:26px">Услуги и прайс</h1>
+          <p style="margin:4px 0 0;color:var(--ink-muted)">Цены синхронизированы с разделом «Прайс и правила» в кабинете мастера.</p>
+        </div>
+        <span class="status-pill st-neutral">${ic("map-pin", "ic-sm")}${esc(state.address)}</span>
+      </div>
+      <div class="catalog-grid">
+        ${state.services.map(s => {
+          const art = serviceArt(s.id);
+          return `<article class="service-card">
+            <div class="service-art" style="background:${art.bg}">${art.svg}</div>
+            <div class="service-body">
+              <div class="service-title">${esc(s.name)}</div>
+              <div class="service-meta">
+                <span>${ic("clock", "ic-sm")} ${esc(s.durLabel)}</span>
+                <span>бронь ${s.durHours} ч</span>
+              </div>
+              <p style="margin:0;font-size:13.5px;color:var(--ink-muted)">${esc(s.desc)}</p>
+              <div class="service-price num">от ${fmtRub(s.basePrice)}</div>
+              <button class="btn btn-primary" style="width:100%;margin-top:6px" data-act="pickFromCatalog" data-val="${s.id}">
+                Рассчитать и записаться
+              </button>
+            </div>
+          </article>`;
+        }).join("")}
+      </div>
+    </div>`;
+  }
+
+  function renderClientBookings() {
+    const list = state.bookings.filter(b => b.dialogId === "dlg-demo");
+    return `<div class="card card-pad">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+        <h1 style="font-size:24px">Мои записи</h1>
+        <button class="btn btn-primary btn-sm" data-route="client">${ic("plus", "ic-sm")}Новая запись в чате</button>
+      </div>
+      ${list.length === 0 ? `
+        <p style="color:var(--ink-muted)">У вас пока нет записей. Начните диалог с помощником, выберите процедуру и свободное окно.</p>
+      ` : `<div style="display:flex;flex-direction:column;gap:12px">
+        ${list.map(b => `
+          <div style="padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--surface-2);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+            <div>
+              <div style="font-weight:700;font-size:16px">${esc(b.serviceName)}</div>
+              <div style="font-size:13.5px;color:var(--ink-muted)">${esc(b.dayLabel)}, ${b.startHour}:00 (${b.durHours} ч) · <span class="num">${fmtRub(b.price)}</span></div>
+              ${b.status === "confirmed" ? `<div style="font-size:12.5px;color:var(--ink-muted);margin-top:4px">${ic("map-pin", "ic-sm")} ${esc(state.address)}</div>` : ""}
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              ${b.status === "confirmed"
+                ? `<span class="status-pill st-ok">${ic("check", "ic-sm")}Подтверждено</span>
+                   <button class="btn btn-soft btn-sm" data-act="simReminder" data-val="${b.id}">Напоминание 24ч</button>
+                   <button class="btn btn-soft btn-sm" data-act="simFeedback" data-val="${b.id}">Отзыв</button>
+                   <button class="btn btn-danger btn-sm" data-act="cancelBooking" data-val="${b.id}">Отменить</button>`
+                : b.status === "paid_wait"
+                  ? `<span class="status-pill st-warn">${ic("clock", "ic-sm")}Проверка оплаты</span>`
+                  : b.status === "hold"
+                    ? `<span class="status-pill st-warn">Бронь <span class="js-hold-timer num" data-bk="${b.id}">${fmtTimer(b.holdSeconds)}</span></span>
+                       <button class="btn btn-primary btn-sm" data-act="clientPaid" data-val="${b.id}">Оплатила ${fmtRub(state.prepayAmount)}</button>`
+                    : `<span class="status-pill st-danger">Отменена</span>`
+              }
+            </div>
+          </div>
+        `).join("")}
+      </div>`}
+    </div>`;
+  }
+
+  function renderAdminKpi() {
+    const confirmed = state.bookings.filter(b => b.status === "confirmed");
+    const revenue = confirmed.reduce((s, b) => s + b.price, 0);
+    const pendingPay = state.bookings.filter(b => b.status === "paid_wait");
+    const manualDlgs = state.dialogs.filter(d => d.mode === "manual");
+    const needsCount = pendingPay.length + manualDlgs.length;
+
+    return `<div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-label">Подтверждённых записей</div>
+        <div class="kpi-val num">${confirmed.length}</div>
+        <div class="kpi-delta">+2 к прошлой неделе</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Закрыто ИИ без мастера</div>
+        <div class="kpi-val num">84%</div>
+        <div class="kpi-delta">экономия ~9 ч/нед</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Требуют участия мастера</div>
+        <div class="kpi-val num">${needsCount}</div>
+        <div class="kpi-delta ${needsCount ? "is-warn" : ""}">${needsCount ? "есть активные задачи" : "всё разобрано"}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Сумма подтверждённых</div>
+        <div class="kpi-val num">${fmtRub(revenue)}</div>
+        <div class="kpi-delta">предоплаты проверены</div>
+      </div>
+    </div>
+    ${pendingPay.length ? `
+      <div class="attention-banner">
+        <div style="display:flex;align-items:center;gap:10px">
+          ${ic("wallet", "ic-lg")}
+          <div>
+            <b>Ожидает проверки предоплаты ${fmtRub(state.prepayAmount)}:</b>
+            ${esc(pendingPay[0].clientName)} · ${esc(pendingPay[0].serviceName)} (${esc(pendingPay[0].dayLabel)}, ${pendingPay[0].startHour}:00)
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-ok btn-sm" data-act="adminConfirmPay" data-val="${pendingPay[0].id}">${ic("check", "ic-sm")}Подтвердить 1 000 ₽</button>
+          <button class="btn btn-danger btn-sm" data-act="adminRejectPay" data-val="${pendingPay[0].id}">${ic("x", "ic-sm")}Отклонить</button>
+        </div>
+      </div>
+    ` : ""}`;
+  }
+
+  function renderAdminDialogs() {
+    const sel = state.dialogs.find(d => d.id === state.adminSelectedDialogId) || state.dialogs[0];
+    const bk = sel.bookingId ? state.bookings.find(b => b.id === sel.bookingId) : null;
+
+    return `${renderAdminKpi()}
+    <div class="admin-split">
+      <div class="dialog-list" aria-label="Темы клиентов в Telegram">
+        ${state.dialogs.map(d => {
+          const lastMsg = d.messages[d.messages.length - 1];
+          const dbk = d.bookingId ? state.bookings.find(b => b.id === d.bookingId) : null;
+          return `<button class="dialog-item ${d.id === sel.id ? "is-selected" : ""}" data-act="selectAdminDlg" data-val="${d.id}">
+            <div class="dialog-top">
+              <span class="dialog-name">${esc(d.clientName)}</span>
+              ${dbk && dbk.status === "paid_wait"
+                ? `<span class="status-pill st-warn">Оплата?</span>`
+                : d.mode === "manual"
+                  ? `<span class="status-pill st-danger">Ручной</span>`
+                  : `<span class="status-pill st-ok">ИИ</span>`
+              }
+            </div>
+            <div style="font-size:12px;color:var(--ink-muted)">${esc(d.hairSummary)}</div>
+            <div class="dialog-preview">${esc(lastMsg ? lastMsg.text : "")}</div>
+          </button>`;
+        }).join("")}
+      </div>
+
+      <section class="card" style="overflow:hidden">
+        <div class="card-head">
+          <div>
+            <div style="font-weight:700;font-size:16px">${esc(sel.clientName)} <span style="font-weight:400;color:var(--ink-muted)">${esc(sel.username)}</span></div>
+            <div style="font-size:12.5px;color:var(--ink-muted)">${esc(sel.reason || sel.hairSummary)}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${sel.mode === "ai"
+              ? `<button class="btn btn-soft btn-sm" data-act="adminTake" data-val="${sel.id}">${ic("hand", "ic-sm")}Взять диалог</button>`
+              : `<button class="btn btn-primary btn-sm" data-act="adminReturn" data-val="${sel.id}">${ic("bot", "ic-sm")}Вернуть управление ИИ</button>
+                 ${sel.hasPhoto ? `<button class="btn btn-soft btn-sm" data-act="adminReturnCold" data-val="${sel.id}">Назначить «Холодное» и вернуть ИИ</button>` : ""}`
+            }
+          </div>
+        </div>
+
+        ${bk && bk.status === "paid_wait" ? `
+          <div style="padding:12px 18px;background:var(--warn-bg);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-size:13.5px"><b>Клиент сообщил об оплате ${fmtRub(state.prepayAmount)}</b> · ${esc(bk.serviceName)}, ${esc(bk.dayLabel)} ${bk.startHour}:00</span>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-ok btn-sm" data-act="adminConfirmPay" data-val="${bk.id}">Подтвердить предоплату</button>
+              <button class="btn btn-danger btn-sm" data-act="adminRejectPay" data-val="${bk.id}">Отклонить</button>
+            </div>
+          </div>
+        ` : ""}
+
+        <div class="chat-feed" id="adminChatFeed" style="height:310px">
+          ${sel.messages.map(m => {
+            const cls = m.from === "user" ? "from-bot" : (m.from === "master" ? "from-master" : "from-user");
+            const author = m.from === "user" ? sel.clientName : (m.from === "master" ? `Вы (мастер ${state.masterShort})` : "ИИ-помощник");
+            return `<div class="msg ${cls}">
+              <div class="msg-meta">${esc(author)} · <span class="num">${esc(m.time)}</span></div>
+              ${m.photo ? renderPhotoThumb() : ""}
+              <div class="msg-bubble">${esc(m.text)}</div>
+            </div>`;
+          }).join("")}
+        </div>
+
+        <form class="chat-input-bar" id="adminChatForm" data-dlg="${sel.id}">
+          <input class="text-input" id="adminReplyInput" type="text" placeholder="Ответить клиенту от имени бота (автоматически включит ручной режим)..." autocomplete="off">
+          <button class="btn btn-primary" type="submit">${ic("send", "ic")}Ответить</button>
+        </form>
+      </section>
+    </div>`;
+  }
+
+  function renderAdminCalendar() {
+    return `${renderAdminKpi()}
+    <div class="card card-pad" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <h1 style="font-size:22px">Google Календарь мастера (UTC+3)</h1>
+          <div style="font-size:13px;color:var(--ink-muted)">Двусторонняя синхронизация · ручные блокировки сразу скрывают окна у клиента.</div>
+        </div>
+        <form id="blockSlotForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <select class="price-input" id="blockDay" style="width:auto">
+            ${state.schedule.filter(d => !d.off).map(d => `<option value="${d.key}">${esc(d.label)}</option>`).join("")}
+          </select>
+          <select class="price-input" id="blockHour" style="width:auto">
+            <option value="10">10:00–12:00</option>
+            <option value="12">12:00–14:00</option>
+            <option value="15">15:00–17:00</option>
+          </select>
+          <button class="btn btn-soft btn-sm" type="submit">${ic("lock", "ic-sm")}Заблокировать слот</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="cal-grid">
+      ${state.schedule.map(day => {
+        const evs = state.calendarEvents.filter(e => e.day === day.key).sort((a, b) => a.start - b.start);
+        return `<div class="cal-day ${day.off ? "is-off" : ""}">
+          <div class="cal-day-head">
+            <div class="cal-day-name">${esc(day.label)}</div>
+            <div class="cal-day-hours">${day.off ? "Выходной" : `${day.open}:00–${day.close}:00`}</div>
+          </div>
+          ${day.off ? `<div style="font-size:12.5px;color:var(--ink-muted)">Бот не предлагает запись в среду.</div>` : ""}
+          ${evs.map(e => `
+            <div class="cal-event ${e.type === "hold" ? "ev-hold" : (e.type === "block" ? "ev-block" : "")}">
+              <div class="num" style="font-weight:700">${e.start}:00–${e.start + e.dur}:00</div>
+              <div>${esc(e.title)}</div>
+            </div>
+          `).join("")}
+          ${!day.off && evs.length === 0 ? `<div style="font-size:12.5px;color:var(--ink-muted)">День свободен</div>` : ""}
+        </div>`;
+      }).join("")}
+    </div>`;
+  }
+
+  function renderAdminPrice() {
+    return `${renderAdminKpi()}
+    <div class="card card-pad">
+      <div style="margin-bottom:14px">
+        <h1 style="font-size:22px">Прайс-лист и правила расчёта</h1>
+        <p style="margin:4px 0 0;color:var(--ink-muted)">Измените любую цену и нажмите «Сохранить» — калькулятор в чате клиента пересчитает стоимость мгновенно.</p>
+      </div>
+      <form id="priceEditForm" class="price-list">
+        ${state.services.map(s => `
+          <div class="price-row">
+            <div>
+              <div style="font-weight:600">${esc(s.name)}</div>
+              <div style="font-size:12.5px;color:var(--ink-muted)">Длительность: ${esc(s.durLabel)} (резерв ${s.durHours} ч)</div>
+            </div>
+            <div style="font-size:13px;color:var(--ink-muted)">Базовая цена, ₽</div>
+            <input class="price-input" type="number" min="1000" max="50000" step="100" name="srv_${s.id}" value="${s.basePrice}" required>
+          </div>
+        `).join("")}
+        <div class="price-row">
+          <div>
+            <div style="font-weight:600">Время удержания временной брони (TTL)</div>
+            <div style="font-size:12.5px;color:var(--ink-muted)">После истечения неоплаченный слот освобождается</div>
+          </div>
+          <div style="font-size:13px;color:var(--ink-muted)">Минуты</div>
+          <input class="price-input" type="number" min="10" max="180" step="5" name="holdMinutes" value="${state.holdMinutes}" required>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+          <button class="btn btn-primary" type="submit">${ic("check", "ic-sm")}Сохранить прайс</button>
+        </div>
+      </form>
+    </div>`;
+  }
+
+  function renderPult() {
+    const isAdmin = state.route.startsWith("admin");
+    const pult = document.getElementById("demoPult");
+    pult.classList.toggle("is-open", state.pultOpen);
+    document.getElementById("pultItems").innerHTML = `
+      <button class="pult-btn ${!isAdmin ? "is-on" : ""}" data-pult="client">${ic("user", "ic-sm")}Клиент</button>
+      <button class="pult-btn ${isAdmin ? "is-on" : ""}" data-pult="admin">${ic("shield", "ic-sm")}Мастер</button>
+      <span class="pult-sep pult-desktop-only"></span>
+      <button class="pult-btn pult-desktop-only ${!state.phoneMode ? "is-on" : ""}" data-pult="desktop">${ic("monitor", "ic-sm")}ПК</button>
+      <button class="pult-btn pult-desktop-only ${state.phoneMode ? "is-on" : ""}" data-pult="phone">${ic("smartphone", "ic-sm")}390</button>
+      <span class="pult-sep"></span>
+      <button class="pult-btn" data-pult="theme" title="Сменить тему">${ic(state.theme === "dark" ? "sun" : "moon", "ic-sm")}${state.theme === "dark" ? "Светлая" : "Тёмная"}</button>
+      <button class="pult-btn" data-pult="guide">${ic("help", "ic-sm")}Что нажать</button>
+    `;
+  }
+
+  function renderModal() {
+    const mount = document.getElementById("modalMount");
+    document.body.classList.toggle("modal-open", state.guideOpen);
+    if (!state.guideOpen) { mount.innerHTML = ""; return; }
+    mount.innerHTML = `<div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-label="Сценарий демонстрации">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <h2 style="font-size:22px">Что проверить за 60 секунд</h2>
+          <button class="btn btn-soft btn-sm" id="closeGuideBtn" aria-label="Закрыть">${ic("x", "ic-sm")}</button>
+        </div>
+        <div class="guide-step"><div class="guide-num">1</div><div><b>Запись с расчётом по прайсу:</b> в чате выберите «Ботокс для волос» → длину → густоту → «Без допуслуг» → свободное окно → «Я перевела 1 000 ₽».</div></div>
+        <div class="guide-step"><div class="guide-num">2</div><div><b>Кабинет мастера:</b> нажмите «Мастер» на пульте снизу → увидите заявку и кнопку «Подтвердить предоплату 1 000 ₽». После подтверждения слот в Google Календаре станет зелёным.</div></div>
+        <div class="guide-step"><div class="guide-num">3</div><div><b>Ручной режим и фото:</b> выберите в чате «Подбор по фото» → отправьте демо-фото → ИИ встанет на паузу, а мастер сможет ответить и вернуть управление ИИ.</div></div>
+        <div class="guide-step"><div class="guide-num">4</div><div><b>Живой прайс:</b> в «Мастер → Прайс и правила» измените цену услуги — калькулятор клиента пересчитает сумму сразу.</div></div>
+      </div>
+    </div>`;
+  }
+
+  function render(opts = {}) {
+    document.documentElement.setAttribute("data-theme", state.theme);
+    document.getElementById("stage").classList.toggle("is-phone", state.phoneMode);
+
+    let body = "";
+    if (state.route === "client") body = renderClientChat();
+    else if (state.route === "client-catalog") body = renderClientCatalog();
+    else if (state.route === "client-bookings") body = renderClientBookings();
+    else if (state.route === "admin") body = renderAdminDialogs();
+    else if (state.route === "admin-calendar") body = renderAdminCalendar();
+    else if (state.route === "admin-price") body = renderAdminPrice();
+
+    const root = document.getElementById("appRoot");
+    root.innerHTML = renderTopbar() + `<main>${body}</main>`;
+    renderPult();
+    renderModal();
+
+    if (opts.scrollChat) {
+      const feed = document.getElementById("clientChatFeed");
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    }
+    if (opts.scrollAdminChat) {
+      const feed = document.getElementById("adminChatFeed");
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    }
+  }
+
+  // Event delegation
+  document.addEventListener("click", (e) => {
+    const routeBtn = e.target.closest("[data-route]");
+    if (routeBtn) { setRoute(routeBtn.getAttribute("data-route")); return; }
+
+    const pultBtn = e.target.closest("[data-pult]");
+    if (pultBtn) {
+      const p = pultBtn.getAttribute("data-pult");
+      if (p === "client") setRoute("client");
+      else if (p === "admin") setRoute("admin");
+      else if (p === "desktop") { state.phoneMode = false; render(); }
+      else if (p === "phone") { state.phoneMode = true; render(); }
+      else if (p === "theme") { state.theme = state.theme === "dark" ? "light" : "dark"; render(); }
+      else if (p === "guide") { state.guideOpen = true; state.pultOpen = false; renderModal(); }
+      return;
+    }
+
+    if (e.target.closest("#pultToggle")) {
+      state.pultOpen = !state.pultOpen;
+      renderPult();
+      return;
+    }
+    if (e.target.closest("#closeGuideBtn") || e.target.id === "modalBackdrop") {
+      state.guideOpen = false;
+      renderModal();
+      return;
+    }
+
+    const actBtn = e.target.closest("[data-act]");
+    if (!actBtn) return;
+    const act = actBtn.getAttribute("data-act");
+    const val = actBtn.getAttribute("data-val");
+
+    if (act === "pickService") handlePickService(val);
+    else if (act === "goAdmin") { state.adminSelectedDialogId = "dlg-demo"; setRoute("admin"); }
+    else if (act === "pickFromCatalog") { setRoute("client"); handlePickService(val); }
+    else if (act === "pickLength") handlePickLength(val);
+    else if (act === "pickDensity") handlePickDensity(val);
+    else if (act === "pickAddon") handlePickAddon(val);
+    else if (act === "pickSlot") handlePickSlot(val);
+    else if (act === "clientPaid") handleClientPaid(val);
+    else if (act === "startConsult") handleStartConsult();
+    else if (act === "sendDemoPhoto") handleSendDemoPhoto();
+    else if (act === "riskScenario") handleRiskScenario();
+    else if (act === "selectAdminDlg") { state.adminSelectedDialogId = val; render(); }
+    else if (act === "adminTake") adminTakeDialog(val);
+    else if (act === "adminReturn") adminReturnAI(val, null);
+    else if (act === "adminReturnCold") adminReturnAI(val, "cold");
+    else if (act === "adminConfirmPay") adminConfirmPayment(val);
+    else if (act === "adminRejectPay") adminRejectPayment(val);
+    else if (act === "simReminder") simulateReminder(val);
+    else if (act === "simFeedback") simulateFeedback(val);
+    else if (act === "cancelBooking") {
+      const bk = state.bookings.find(b => b.id === val);
+      if (bk) {
+        bk.status = "cancelled";
+        state.calendarEvents = state.calendarEvents.filter(e => e.bookingId !== bk.id);
+        const dlg = getDemoDialog();
+        pushMsg(dlg, { from: "bot", text: `Запись на «${bk.serviceName}» (${bk.dayLabel}, ${bk.startHour}:00) отменена, слот в Google Календаре освобождён.` });
+        showToast("Запись отменена, слот освобождён");
+        render();
+      }
+    }
+    else if (act === "confirmVisit") {
+      const dlg = getDemoDialog();
+      pushMsg(dlg, { from: "user", text: "Подтверждаю визит!" });
+      pushMsg(dlg, { from: "bot", text: "Отлично, отметила подтверждение в календаре. До встречи в студии!" });
+      render({ scrollChat: true });
+    } else if (act === "lateReschedule") {
+      const dlg = getDemoDialog();
+      dlg.mode = "manual";
+      dlg.reason = "Запрос переноса менее чем за 24 часа";
+      pushMsg(dlg, { from: "user", text: "Мне нужно перенести запись." });
+      pushMsg(dlg, { from: "bot", text: "До процедуры осталось меньше 24 часов, поэтому решение о переносе принимает Алина. Передала диалог мастеру." });
+      render({ scrollChat: true });
+    } else if (act === "rateVisit") {
+      const [bkId, scoreStr] = val.split("|");
+      const score = Number(scoreStr);
+      const dlg = getDemoDialog();
+      pushMsg(dlg, { from: "user", text: `Оценка: ${score} из 5` });
+      if (score <= 3) {
+        dlg.mode = "manual";
+        dlg.reason = `Негативная обратная связь (${score}/5)`;
+        pushMsg(dlg, { from: "bot", text: "Спасибо за честную обратную связь! Мне очень жаль, что остались замечания — передаю диалог Алине, чтобы она лично всё уточнила." });
+      } else {
+        pushMsg(dlg, { from: "bot", text: "Спасибо за высокую оценку! Будем рады видеть вас снова." });
+      }
+      render({ scrollChat: true });
+    }
+  });
+
+  document.addEventListener("submit", (e) => {
+    if (e.target.id === "clientChatForm") {
+      e.preventDefault();
+      const inp = document.getElementById("clientInput");
+      if (inp && inp.value.trim()) {
+        const v = inp.value;
+        inp.value = "";
+        handleClientFreeText(v);
+      }
+      return;
+    }
+    if (e.target.id === "adminChatForm") {
+      e.preventDefault();
+      const inp = document.getElementById("adminReplyInput");
+      const dlgId = e.target.getAttribute("data-dlg");
+      if (inp && inp.value.trim()) {
+        const v = inp.value;
+        inp.value = "";
+        adminSendMessage(dlgId, v);
+      }
+      return;
+    }
+    if (e.target.id === "blockSlotForm") {
+      e.preventDefault();
+      const day = document.getElementById("blockDay").value;
+      const start = Number(document.getElementById("blockHour").value);
+      state.calendarEvents.push({
+        id: "ev-blk-" + Date.now().toString().slice(-4),
+        day, start, dur: 2, type: "block", title: "Ручная блокировка мастера"
+      });
+      showToast("Слот заблокирован вручную — бот не предложит его клиентам");
+      render();
+      return;
+    }
+    if (e.target.id === "priceEditForm") {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      for (const s of state.services) {
+        const v = Number(fd.get("srv_" + s.id));
+        if (v >= 1000 && v <= 50000) s.basePrice = v;
+      }
+      const hm = Number(fd.get("holdMinutes"));
+      if (hm >= 10 && hm <= 180) state.holdMinutes = hm;
+      showToast("Прайс обновлён — клиентский калькулятор пересчитан");
+      render();
+    }
+  });
+
+  // Live hold-timer ticker (updates only timer nodes without touching focus/scroll)
+  setInterval(() => {
+    for (const b of state.bookings) {
+      if (b.status === "hold" && b.holdSeconds > 0) {
+        b.holdSeconds -= 1;
+        document.querySelectorAll(`.js-hold-timer[data-bk="${b.id}"]`).forEach(el => {
+          el.textContent = fmtTimer(b.holdSeconds);
+        });
+      }
+    }
+  }, 1000);
+
+  // Init from hash whitelist
+  const initHash = (location.hash || "").replace(/^#/, "");
+  if (VALID_ROUTES.has(initHash)) state.route = initHash;
+  render();
+})();
+</script>
+</body>
+</html>
